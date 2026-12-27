@@ -1,0 +1,11 @@
+{
+  "id": "fsmrc",
+  "name": "Frequency-selective MRC",
+  "description": "Learn separate delayed taps for each antenna to reduce FM multipath distortion.",
+  "stage": "antenna",
+  "methods": ["antenna"],
+  "sources": ["fs.c"],
+  "controls": [
+    {"id": "strength", "label": "Echo correction", "type": "slider", "min": 0, "max": 100, "default": 100}
+  ]
+}

@@ -12,12 +12,14 @@ EXPORTS = ("sim_input", "sim_output", "sim_stats", "sim_reset", "sim_step", "sim
 
 
 def build(trial, output):
-    # The live player shows the field method. Only native benchmarks evaluate
-    # streaming, where the schedule and buffering can be measured.
+    # The live player receives a single FM path. Streaming schedules and
+    # separate antenna inputs are available only in the native benchmark.
     args = []
     if trial is not None:
         trial = trial.resolve()
         spec = experiments.manifest(trial)
+        if spec["stage"] == "antenna":
+            raise ValueError("antenna experiments require the native benchmark")
         args.extend(["-DLAB_TRIAL", "-I", trial])
         if spec["stage"] == "picture":
             args.append("-DLAB_PICTURE_ONLY")

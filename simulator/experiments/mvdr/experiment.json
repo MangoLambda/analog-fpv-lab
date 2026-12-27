@@ -1,0 +1,22 @@
+{
+  "id": "mvdr",
+  "name": "Loaded MVDR",
+  "description": "Suppress adjacent interference with a regularized four-antenna covariance solve.",
+  "stage": "antenna",
+  "methods": [
+    "antenna"
+  ],
+  "sources": [
+    "array.c"
+  ],
+  "controls": [
+    {
+      "id": "strength",
+      "label": "Adaptive mix",
+      "type": "slider",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    }
+  ]
+}

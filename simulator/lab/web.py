@@ -26,6 +26,7 @@ ASSETS = {"/": ("web.html", "text/html; charset=utf-8"),
 
 FILES = {"report.html": "text/html", "summary.json": "application/json",
          "fields.csv": "text/csv", "timing.csv": "text/csv", "matrix.csv": "text/csv",
+         "antenna.csv": "text/csv",
          "signal.iqp": "application/octet-stream"}
 SOURCES = ("chart", "demo", "image", "video", "capture")
 MAX_UPLOAD = 512 * 1024 * 1024
@@ -47,7 +48,10 @@ def options(data, trials, upload):
     a.preview = a.fields if data.get("preview") else 0
     a.lead_us = float(data["lead_us"])
     a.strength = float(data["strength"]) if a.trial else 0
+    a.array_profile = data.get("array_profile", "standard")
     if src == "capture":
+        if data.get("packing", "compact") not in ("compact", "derived", "padded"):
+            raise ValueError("Unknown IQP1 packet format")
         a.capture = upload
         a.derived = data.get("packing") == "derived"
         a.small_cp = data.get("packing") == "padded"
@@ -98,7 +102,8 @@ class Lab:
                 continue
             self.catalog[folder.name] = spec
             self.trials[folder.name] = folder.resolve()
-            self.methods[folder.name] = (["auto"] if spec["stage"] == "packet" else
+            self.methods[folder.name] = (["antenna"] if spec["stage"] == "antenna" else
+                                         ["auto"] if spec["stage"] == "packet" else
                                          ["rows", "field", "compare"] if "rows" in spec["methods"]
                                          else ["field"])
 
@@ -222,6 +227,8 @@ class Handler(BaseHTTPRequestHandler):
             name = path[len("/preview/"):]
             if name not in lab.trials:
                 return self.send_error(404)
+            if lab.catalog[name].get("stage") == "antenna":
+                return self.reply(409, "text/plain", "Antenna trials run in native benchmarks only.")
             try:
                 binary = lab.preview_binary(name)
             except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError):
@@ -230,6 +237,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/config":
             return self.reply(200, "application/json", json.dumps({
                 "catalog": lab.catalog, "warnings": lab.warnings, "methods": lab.methods, "presets": run.PRESETS,
+                "array_profiles": run.ARRAY_PROFILES,
                 "persistent": lab.results != lab.root,
                 "autoStop": self.server.session is not None,
                 "preview": bool(shutil.which("ffmpeg") or shutil.which("ffmpeg.exe")),

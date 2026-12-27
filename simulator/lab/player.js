@@ -184,6 +184,13 @@ async function boot() {
     $('strengthSlot').hidden = !slider;
     $('action').hidden = experiment.stage !== 'packet';
     $('action').onclick = runEvent;
+    const native = experiment.stage === 'antenna';
+    $('nativeOnly').hidden = !native;
+    document.querySelectorAll('#stage, .transport, #view, #expand, #measure, #filter .smallrows, footer .status, footer .detail')
+      .forEach(el => el.hidden = native);
+    document.querySelectorAll('.transport button, #seek, #expand').forEach(el => el.disabled = native);
+    $('framing').hidden = native || source?.id !== 'demo';
+    $('score').hidden = native;
     updateEnabled();
     bench.selectTrial(key);
     startDecoder();
@@ -191,12 +198,15 @@ async function boot() {
   function startDecoder() {
     // A new module owns its own decoder state. Ignore any work from the old one.
     worker?.terminate();
+    worker = null;
     recycle = [];
     ready = busy = false;
-    worker = new Worker('/worker.js');
-    worker.onerror = (e) => fail(e.message || 'The decoder worker stopped.');
-    worker.onmessage = receive;
-    worker.postMessage({trial: current});
+    if (experiment.stage !== 'antenna') {
+      worker = new Worker('/worker.js');
+      worker.onerror = (e) => fail(e.message || 'The decoder worker stopped.');
+      worker.onmessage = receive;
+      worker.postMessage({trial: current});
+    }
     $('loading').textContent = 'Preparing signal…';
     $('loading').hidden = false;
     $('syncWarning').hidden = true;
@@ -390,7 +400,7 @@ async function boot() {
       if (source?.url) URL.revokeObjectURL(source.url);
       source = next;
       $('scope').classList.toggle('wide', id === 'demo');
-      $('framing').hidden = id !== 'demo';
+      $('framing').hidden = id !== 'demo' || experiment.stage === 'antenna';
       $('framing').setAttribute('aria-pressed', 'false');
       duration = next.duration || 10;
       position = 0;
@@ -841,6 +851,7 @@ async function boot() {
   $('enabled').onclick = () => {
     enabled = !enabled;
     updateEnabled();
+    bench.sync();
     refreshFilter();
   };
   $('play').onclick = () => play(!playing);

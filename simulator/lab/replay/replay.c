@@ -2,6 +2,9 @@
 /* Local recording reader. See mod/view/iq_pack.h for layout, mod/view/view.c clean()
  * for the decoder input path and its file-mode offset measurement cadence. */
 #include "replay.h"
+#ifdef LAB_ANTENNA
+#include "../rf/rf.h"
+#endif
 #include "../../../mod/view/iq_pack.h"
 #include "../../../mod/view/antenna.h"
 #include "../../../mod/view/iqlp.h"
@@ -94,6 +97,10 @@ static int read_packet(uint32_t *lost, int *ant) {
             return fail("sequence discontinuity");
         file.read.seq = seq;
         const unsigned fmt = h[6] & IQP_FMT_MASK, n = le16(h + 8);
+#ifdef LAB_ANTENNA
+        if (fmt != IQP_FMT_IQ8X4)
+            return fail("antenna experiments require uncombined IQ8X4");
+#endif
         if (file.derived && fmt != IQP_FMT_PHASE8)
             return fail("derived input requires PHASE8");
         if (h[6] & 0x40)
@@ -231,6 +238,10 @@ int replay_next(uint8_t *phase, uint32_t *lost) {
     if (n <= 0)
         return n;
     const uint8_t *p = file.payload;
+#ifdef LAB_ANTENNA
+    rf_array_replay(p, n, *lost, phase);
+    return n;
+#endif
     if (file.derived) {
         memcpy(phase, p, (size_t)n);
         return n;

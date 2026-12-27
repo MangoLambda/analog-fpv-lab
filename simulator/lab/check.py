@@ -186,6 +186,63 @@ class Lab(unittest.TestCase):
             sp.run([run.compiler(), *flags, *src, "-lm", "-o", target], check=True)
             sp.run([target], cwd=self.temp, check=True)
 
+    def test_antenna_options(self):
+        import shutil
+        folder = shutil.copytree(run.HERE / "example", self.temp / "antenna")
+        spec = json.loads((folder / "experiment.json").read_text())
+        spec.update(id=folder.name, stage="antenna", methods=["antenna"])
+        (folder / "experiment.json").write_text(json.dumps(spec))
+        lab = web.Lab(self.temp, [folder])
+        self.assertEqual(lab.methods[folder.name], ["antenna"])
+        with patch.object(run.sp, "run") as compile_trial:
+            run.build(self.temp / "unused", folder)
+        command = compile_trial.call_args.args[0]
+        self.assertIn("-DRUN_MODE=STREAM_BASE", command)
+        self.assertIn("-DLAB_ANTENNA=1", command)
+        self.assertNotIn("-DLAB_TRIAL=1", command)
+        self.assertIn(folder / spec["sources"][0], command)
+        with self.assertRaisesRegex(ValueError, "native benchmark"):
+            lab.preview_binary(folder.name)
+
+        req = dict(source="chart", standard="PAL", mhz="10", trial=folder.name, strength=0.33,
+                   method="antenna", preset="weak", seed="1337", lead_us="1000", fields="3")
+        recording = folder / "test.iqp"
+        plan, settings = run.configure(web.options(req, lab.trials, recording))
+        self.assertEqual(settings["strength"], 0.33)
+        self.assertEqual(settings["array_profile"], "standard")
+        for profile in run.ARRAY_PROFILES:
+            a = web.options(dict(req, array_profile=profile), lab.trials, recording)
+            self.assertEqual(run.configure(a)[0], plan)
+            base = run.parser().parse_args(["--array-profile", profile])
+            self.assertEqual(run.configure(base)[1]["array_profile"], profile)
+        for invalid in (dict(array_profile="other"), dict(method="field"), dict(save_iqp=True)):
+            with self.assertRaises(ValueError):
+                web.options(dict(req, **invalid), lab.trials, recording)
+
+        replay = dict(req, source="capture", packing="compact")
+        recording.write_bytes(b"IQP1\0\0\x01" + bytes(9))
+        with self.assertRaisesRegex(ValueError, "IQ8X4"):
+            web.options(replay, lab.trials, recording)
+        recording.write_bytes(b"IQP1\0\0\x04" + bytes(9))
+        self.assertEqual(web.options(replay, lab.trials, recording).capture, recording)
+        for invalid in (dict(packing="derived"), dict(packing="padded"), dict(packing="other"),
+                        dict(array_profile="fast")):
+            with self.assertRaises(ValueError):
+                web.options(dict(replay, **invalid), lab.trials, recording)
+
+    def test_antenna_cost(self):
+        path = self.temp / "antenna.csv"
+        header = "path,blocks,samples,total_us,active_blocks,p99_us,max_us\n"
+        a = "A,8,15360,16,0,4,4\n"
+        path.write_text(header + a + "B,8,15360,40,6,7,8\n")
+        cost = run.antenna_cost(path)
+        self.assertEqual(cost["B"]["active_blocks"], 6)
+        self.assertEqual(cost["delta"]["mean_us"], 3)
+        self.assertEqual(cost["delta"]["us_per_ms"], 24)
+        path.write_text(header + a + "B,8,15361,40,6,7,8\n")
+        with self.assertRaisesRegex(ValueError, "input time"):
+            run.antenna_cost(path)
+
     def test_clean(self):
         for standard in ([], ["--pal"]):
             for mhz in (10, 20):
@@ -343,6 +400,13 @@ class Lab(unittest.TestCase):
                 checks["verify"](self, sample, out, fields)
             if out["settings"]["method"] == "rows":
                 self.compare_methods(i, source, out, args, checks.get("verify_rows"))
+            if out["settings"]["method"] == "antenna":
+                self.assertEqual(out["antenna"]["A"]["active_blocks"], 0)
+                bypass, _ = sample("array-bypass", "--pal", "--mhz", 10, "--strength", 0,
+                                   "--array-profile", "spatial", "--gap", 2, 15360, "--fields", 4)
+                self.assertEqual(bypass["A"], bypass["B"])
+                self.assertEqual(bypass["changed"], 0)
+                self.assertEqual(bypass["antenna"]["B"]["active_blocks"], 0)
 
     def compare_methods(self, i, source, result, settings, verify_rows):
         # The same decoder output must result from either comparison. Only

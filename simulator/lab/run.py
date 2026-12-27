@@ -6,6 +6,7 @@ import experiments
 import base64
 import csv
 import json
+import math
 import os
 import shutil
 import subprocess as sp
@@ -43,7 +44,8 @@ def compiler():
     return os.environ.get("CC", "cc")
 
 
-METHODS = ("auto", "field", "rows", "compare")
+METHODS = ("auto", "field", "rows", "compare", "antenna")
+ARRAY_PROFILES = ("standard", "unequal", "fast", "fast600", "spatial", "spatial-fast", "echoes", "collinear")
 
 
 def select_method(trial, method):
@@ -68,6 +70,7 @@ def build(binary, trial=None, method="auto"):
     selected = select_method(trial, method)
     mode = {
         "upstream": "STREAM_BASE",
+        "antenna": "STREAM_BASE",
         "packet": "STREAM_TRIAL",
         "field": "STREAM_FIELD",
         "rows": "STREAM_ROWS",
@@ -76,8 +79,8 @@ def build(binary, trial=None, method="auto"):
     if trial:
         trial = trial.resolve()
         flags += ["-I", trial]
-        if selected in ("field", "packet", "compare"):
-            flags.append("-DLAB_TRIAL=1")
+        if selected in ("field", "packet", "compare", "antenna"):
+            flags.append("-DLAB_ANTENNA=1" if selected == "antenna" else "-DLAB_TRIAL=1")
             src.extend(trial / name for name in experiments.manifest(trial)["sources"])
         if selected in ("rows", "compare"):
             flags.append("-DLAB_ROWS=1")
@@ -92,7 +95,7 @@ def parser():
         "--method",
         choices=METHODS,
         default="auto",
-        help="auto prefers rows. compare runs field on A and rows on B",
+        help="auto prefers rows. compare runs field on A and rows on B. antenna changes B before FM decoding",
     )
     p.add_argument(
         "--trial", type=Path, help="trusted experiment source folder, default upstream vs itself"
@@ -106,14 +109,17 @@ def parser():
     p.add_argument(
         "--lead-us", type=float, default=1000, help="modeled time budget from row availability"
     )
-    p.add_argument("--strength", type=float, default=0.85)
+    p.add_argument("--strength", type=float, default=0.85,
+                   help="trial strength from 0 to 1 (default 0.85). Zero bypasses antenna correction")
     inp = p.add_mutually_exclusive_group()
     inp.add_argument("--video", type=Path, help="camera footage to simulate, cropped to 4:3")
-    inp.add_argument("--capture", type=Path, help="IQP1 radio recording (no clean reference)")
+    inp.add_argument("--capture", type=Path, help="IQP1 recording without a clean reference. Antenna trials require raw IQ8X4")
     p.add_argument("--derived", action="store_true", help="replay a corrected phase file from --save-iqp")
     p.add_argument("--small-cp", action="store_true", help="recording uses padded CP packets")
     g = p.add_argument_group("synthetic channel and events (1-based scored field numbers)")
     g.add_argument("--preset", choices=PRESETS)
+    g.add_argument("--array-profile", choices=ARRAY_PROFILES, default="standard",
+                   help="four-antenna channel profile for native synthetic runs, including baseline checks")
     g.add_argument("--seed", type=int)
     g.add_argument("--warmup", type=int, help="camera warmup fields before scoring (default 12)")
     g.add_argument(
@@ -136,6 +142,11 @@ def parser():
 
 
 def configure(a):
+    method = select_method(a.trial, a.method)
+    if a.array_profile not in ARRAY_PROFILES:
+        raise ValueError("unknown array profile")
+    if method == "antenna" and (a.derived or a.small_cp or a.save_iqp):
+        raise ValueError("antenna trials require raw IQ8X4 and cannot export corrected PHASE8")
     if not (
         1 <= a.fields <= 6000
         and 0 <= a.preview <= 240
@@ -146,7 +157,8 @@ def configure(a):
     opts = ("cnr", "echo", "interference", "fade", "hits", "ppm")
     if a.capture:
         if (
-            a.save_iqp
+            a.array_profile != "standard"
+            or a.save_iqp
             or a.acquire_clean
             or any(
                 getattr(a, k) is not None
@@ -161,6 +173,12 @@ def configure(a):
     for f in (a.video, a.capture):
         if f and not f.is_file():
             raise ValueError("expected a local input file")
+    if a.capture and method == "antenna":
+        # Give a clear error before building. The native parser checks every packet.
+        with a.capture.open("rb") as recording:
+            header = recording.read(16)
+        if len(header) != 16 or header[:4] != b"IQP1" or header[6] & 0x0f != 4:
+            raise ValueError("antenna replay requires raw IQ8X4 packets in an IQP1 recording")
     preset = a.preset or "weak"
     controls = {
         k: getattr(a, k) if getattr(a, k) is not None else v for k, v in zip(opts, PRESETS[preset])
@@ -209,7 +227,7 @@ def configure(a):
         int(a.acquire_clean),
     ]
     settings = {
-        "method": select_method(a.trial, a.method),
+        "method": method,
         "trial": a.trial.name if a.trial else "upstream",
         "experiment": experiments.manifest(a.trial)["name"] if a.trial else "Upstream copy",
         "standard": "PAL" if a.pal else "NTSC",
@@ -226,6 +244,7 @@ def configure(a):
     if not a.capture:
         settings.update(
             preset=preset,
+            array_profile=a.array_profile,
             seed=seed,
             acquire_clean=a.acquire_clean,
             **controls,
@@ -356,6 +375,29 @@ def describe(rows):
     return {key: round(mean(vals), 6) if (vals := available(key)) else None for key in METRICS}
 
 
+def antenna_cost(path):
+    """Native host measurements before phase extraction, outside the row model."""
+    rows = records(path)
+    if sorted(r["path"] for r in rows) != ["A", "B"]:
+        raise ValueError("expected A and B in antenna.csv")
+    cost = {}
+    for r in rows:
+        t = {k: int(r[k]) for k in ("blocks", "samples", "active_blocks")}
+        t.update({k: float(r[k]) for k in ("total_us", "p99_us", "max_us")})
+        if (not all(math.isfinite(v) and v >= 0 for v in t.values())
+                or t["active_blocks"] > t["blocks"] or not t["blocks"] or not t["samples"]):
+            raise ValueError("invalid antenna measurements")
+        t["mean_us"] = round(t["total_us"] / t["blocks"], 6)
+        # The meter counts combined samples, always at 15.36 MS/s.
+        t["us_per_ms"] = round(t["total_us"] * 15360 / t["samples"], 6)
+        cost[r["path"]] = t
+    if any(cost["A"][key] != cost["B"][key] for key in ("blocks", "samples")):
+        raise ValueError("antenna paths disagree on input time")
+    cost["delta"] = {k: round(cost["B"][k] - cost["A"][k], 6)
+                     for k in ("mean_us", "p99_us", "max_us", "total_us", "us_per_ms")}
+    return cost
+
+
 def summarize(folder, settings):
     rows = records(folder / "fields.csv")
     timing = {
@@ -418,6 +460,8 @@ def summarize(folder, settings):
                 (j + 1 for j, (a, b) in enumerate(pairwise(after)) if usable(a) and usable(b)), None
             )
         out[name] = info
+    if settings["method"] == "antenna":
+        out["antenna"] = antenna_cost(folder / "antenna.csv")
     return out
 
 
@@ -433,7 +477,8 @@ def run(a, binary):
     # Native worker gets a fresh output directory. No input paths enter the report.
     with tempfile.TemporaryFile() as preview:
         cmd = [binary, a.capture.resolve() if a.capture else "-"]
-        with sp.Popen(cmd, stdin=sp.PIPE, stdout=preview, cwd=destination) as worker:
+        env = dict(os.environ, LAB_ARRAY_PROFILE=a.array_profile)
+        with sp.Popen(cmd, stdin=sp.PIPE, stdout=preview, cwd=destination, env=env) as worker:
             try:
                 worker.stdin.write(plan)
                 feed(a, worker.stdin)
@@ -460,6 +505,10 @@ def run(a, binary):
         nums = "  ".join(f"{k}={v:.3f}" for k, v in values.items() if v is not None)
         t = result["timing"][key]
         print(f"{key}   {nums}   hold={t['buffer_mean_us'] / 1000:.3f}ms")
+    if "antenna" in result:
+        d = result["antenna"]["delta"]
+        print(f"Antenna B-A on host   {d['mean_us']:+.3f} us/block   "
+              f"{d['us_per_ms']:+.3f} us/ms of RF   excluded from modeled row delay")
     return result
 
 

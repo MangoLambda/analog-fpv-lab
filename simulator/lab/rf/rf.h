@@ -12,4 +12,14 @@ void rf_reset(int pal, unsigned seed, int bandwidth_mhz);
 int rf_field(const uint8_t *rgba, uint8_t *impaired, uint8_t *reference, float cnr_db, float echo,
              float interference, float fade, int hits, float ppm, int restart);
 
+#ifdef LAB_ANTENNA
+/* A third, independent front end consumes the impaired IQ in parallel with A.
+ * Native only. The ordinary viewer and preview keep their previous API. */
+extern uint8_t rf_trial[RF_CAPACITY];
+void rf_array_start(float strength);
+void rf_array_clear(void);
+void rf_array_gap(unsigned lost);
+void rf_array_replay(const uint8_t *iq, int n, unsigned lost, uint8_t *out);
+int rf_array_report(void);
+#endif
 #endif

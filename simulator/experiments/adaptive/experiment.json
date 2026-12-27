@@ -1,0 +1,22 @@
+{
+  "id": "adaptive",
+  "name": "Guarded four-antenna receiver",
+  "description": "Reject spatial interference on stable 20 MHz NTSC. Keep upstream combining on PAL and 10 MHz.",
+  "stage": "antenna",
+  "methods": [
+    "antenna"
+  ],
+  "sources": [
+    "array.c"
+  ],
+  "controls": [
+    {
+      "id": "strength",
+      "label": "Adaptive mix",
+      "type": "slider",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    }
+  ]
+}

@@ -82,6 +82,12 @@ pre{overflow:auto;font-size:13px}
 <canvas id="latencyPlot" width="1600" height="260" aria-label="Mean row latency in milliseconds by interval"></canvas>
 <small id="latencyNote"></small></details>
 <p>Delay runs from phase input to scaled rows becoming ready, including buffering, host processing and queues. All emitted rows count, even during loss. Gaps mean no output. The model excludes RF processing, transport and panel scanout.</p>
+<div id="antenna" hidden>
+<h2>Antenna combining on host</h2>
+<table><thead><tr><th>Metric</th><th class="control"></th><th class="trial"></th><th>Change</th></tr></thead>
+<tbody id="antennaTiming"></tbody></table>
+<p>Both paths combine the same four-channel IQ samples before FM decoding. These elapsed host times are separate from modeled row delay. Neither measures device or glass-to-glass latency.</p>
+</div>
 <div id="hold" hidden>
 <h2>Time waiting for later lines</h2>
 <div class="bar"><span class="control"></span><span class="spacer"></span><b id="old"></b></div>
@@ -119,7 +125,7 @@ const trial=({field:'Whole field',rows:'Streaming',compare:'Streaming'})[s.metho
 const ref=['chart','video','image'].includes(s.source), fps=s.standard==='PAL'?50:60000/1001;
 const swap=crypto.getRandomValues(new Uint8Array(1))[0]&1;
 const n=run.intervals, frames=Math.min(n,s.preview), pair=swap?[trial,control]:[control,trial];
-$('mode').textContent=s.standard+' · '+s.mhz+' MHz · '+(ref?s.preset+' / '+s.cnr+' dB':'IQP recording');
+$('mode').textContent=s.standard+' · '+s.mhz+' MHz · '+(ref?s.preset+' / '+s.cnr+' dB · '+s.array_profile:'IQP recording');
 if(s.source!=='chart') $('intro').textContent='Compare detail, stability and motion at the same signal time. Each visit randomizes the order.';
 const chart=$('screen'), pen=chart.getContext('2d');
 let revealed=false;
@@ -209,6 +215,17 @@ function showLatency(){
   $('latencyNote').textContent='Intervals 1–'+n+' · '+a.rows+' rows on A / '+b.rows+' on B'+
     (s.trial==='upstream'?' · Identical code on both paths. Differences reflect host timing variation.':'');
   plot('latencyPlot',run.latency_ms);
+  if(run.antenna){
+    $('antenna').hidden=false;
+    const {A,B,delta}=run.antenna;
+    row('antennaTiming','Blocks',A.blocks,B.blocks,'—');
+    row('antennaTiming','Trial active',A.active_blocks,B.active_blocks,'—');
+    for(const [key,label] of [['mean_us','Mean per block'],['p99_us','P99 per block'],
+                              ['max_us','Worst block'],['us_per_ms','Per ms of RF']]){
+      const format=x=>x.toFixed(3)+' µs';
+      row('antennaTiming',label,format(A[key]),format(B[key]),(delta[key]>0?'+':'')+format(delta[key]));
+    }
+  }
 }
 function plot(id='trace',series=trace){
   const c=$(id), g=c.getContext('2d'), w=c.width, h=c.height;

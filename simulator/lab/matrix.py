@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""A repeatable moving-chart comparison for one linked experiment at a time."""
+"""A repeatable moving-chart comparison for a linked experiment or upstream A/A."""
 
 import argparse
 import csv
@@ -13,12 +13,16 @@ def summary(tag, result):
     row = {
         "case": tag,
         "method": result["settings"]["method"],
+        "array_profile": result["settings"].get("array_profile", "standard"),
+        "strength": result["settings"]["strength"],
         "changed": result["changed"],
         "changed_matched": result["changed_matched"],
         "matched": result["matched"],
         "total": result["intervals"],
     }
     row.update({"delta_" + key: value for key, value in result["delta"].items()})
+    for side, cost in result.get("antenna", {}).items():
+        row.update({side + "_antenna_" + key: value for key, value in cost.items()})
     for k in "AB":
         path, timing = result[k], result["timing"][k]
         row.update({k + "_" + m: path["paired"][m] for m in run.METRICS})
@@ -56,18 +60,21 @@ def write(output, rows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--trial", required=True, type=Path, help="trusted experiment source folder")
+    p.add_argument("--trial", type=Path, help="trusted experiment source folder, default upstream vs itself")
     p.add_argument(
         "--out", required=True, type=Path, help="new folder for summary and individual replays"
     )
     p.add_argument("--seeds", type=int, nargs="+", default=[1337, 42])
     p.add_argument("--acquire-clean", action="store_true")
     p.add_argument("--method", choices=run.METHODS, default="auto")
+    p.add_argument("--array-profile", choices=run.ARRAY_PROFILES, default="standard")
+    p.add_argument("--strength", type=float, default=0.85)
     p.add_argument("--lead-us", type=float, default=1000)
     args = p.parse_args()
-    spec = run.experiments.manifest(args.trial)
+    spec = run.experiments.manifest(args.trial) if args.trial else {}
+    trial = ["--trial", str(args.trial)] if args.trial else []
     preset = ["--preset", spec.get("preset", "weak")]
-    if spec["stage"] == "packet":
+    if spec.get("stage") == "packet":
         preset += ["--drop", "11", "12"]
     if len(set(args.seeds)) != len(args.seeds):
         p.error("use distinct seeds")
@@ -83,10 +90,13 @@ def main():
                     tag = f"{'pal' if pal else 'ntsc'}-{bandwidth}-{seed}"
                     case = run.parser().parse_args(
                         [
-                            "--trial",
-                            str(args.trial),
+                            *trial,
                             "--method",
                             args.method,
+                            "--array-profile",
+                            args.array_profile,
+                            "--strength",
+                            str(args.strength),
                             "--lead-us",
                             str(args.lead_us),
                             "--out",

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 const $ = id => document.getElementById(id);
 const form = $('setup'), f = form.elements;
-const methods = {field:'Upstream / whole field', rows:'Upstream / streaming', compare:'Whole field / streaming'};
+const methods = {field:'Upstream / whole field', rows:'Upstream / streaming', compare:'Whole field / streaming',
+                 antenna:'Upstream / antenna trial'};
 function status(message,error=false){
   $('status').textContent=message;
   $('status').classList.toggle('error',error);
@@ -90,10 +91,11 @@ function displayScores(r) {
     $('pathA').textContent = a;
     $('pathB').textContent = b;
     $('timingSettings').textContent = [
-      s.experiment, s.standard, s.mhz+' MHz', s.source, s.cnr == null ? 'IQP1' : s.cnr+' dB',
+      s.experiment, s.standard, s.mhz+' MHz', s.source, s.cnr == null ? 'IQP1' : s.cnr+' dB · '+s.array_profile,
+      r.antenna ? Math.round(s.strength*100)+'% strength' : '',
       r.matched+'/'+r.intervals+' matched', r.changed_matched+' changed among matches',
       r.changed+' changed overall'
-    ].join(' · ');
+    ].filter(Boolean).join(' · ');
     const rows = $('timingRows');
     rows.replaceChildren();
     function metric(label, x, y, delta, unit, digits) {
@@ -119,6 +121,15 @@ function displayScores(r) {
       if (x!=null && y!=null) metric(label,x,y,y-x,'',2);
     }
     const notes = [];
+    if (r.antenna) {
+      const {A, B, delta} = r.antenna;
+      for (const [key,label] of [['mean_us','Combining / block'], ['p99_us','Combining P99'],
+                                 ['max_us','Combining worst'], ['us_per_ms','Combining / ms of RF']]) {
+        metric(label,A[key],B[key],delta[key],' µs',3);
+      }
+      notes.push('Combining times show host work outside the row model. B active on '+
+                 B.active_blocks+'/'+B.blocks+' blocks.');
+    }
     if (!r.matched) notes.push('No matched intervals. Paired quality scores are unavailable.');
     if (s.cnr==null) notes.push('IQP1 replay has no clean reference.');
     else if (r.matched) notes.push('Errors use matched intervals with a clean reference.');
@@ -182,6 +193,7 @@ function results({folder,cases,signal,summaries}) {
     link(base+'summary.json','JSON');
     link(base+'fields.csv','Fields CSV');
     link(base+'timing.csv','Timing CSV');
+    if(summaries[select.value].antenna) link(base+'antenna.csv','Antenna CSV');
     if(signal) link(base+'signal.iqp','PHASE8');
     if(cases.length>1) link(root+'matrix.csv','Matrix CSV');
     const report = $('report'), panel = $('reportPanel');
@@ -197,6 +209,7 @@ function results({folder,cases,signal,summaries}) {
 
 export function setupBenchmark(config, player) {
   let running = false;
+  for (const id of config.array_profiles) f.array_profile.add(new Option(id,id));
   const finish = config.autoStop && manageSession(player, () => running);
   if (config.warnings.length) player.notify(config.warnings.join(' · '));
   function show(id, visible) {
@@ -205,6 +218,7 @@ export function setupBenchmark(config, player) {
   }
   function sync() {
     const s = player.snapshot();
+    const antenna = config.catalog[s.key].stage==='antenna';
     const iq = f.input.value==='capture';
     const chart = !iq && s.source?.id==='test';
     const matrix = chart && f.matrix.checked;
@@ -212,19 +226,23 @@ export function setupBenchmark(config, player) {
     show('synthetic',!iq);
     show('clockDrift',!iq);
     show('matrix',chart);
-    show('save',!iq && !matrix);
+    show('save',!iq && !matrix && !antenna);
+    for(const option of f.packing.options) option.disabled=antenna && option.value!=='compact';
+    if(antenna) f.packing.value='compact';
     show('preview',config.preview && !matrix);
     f.mhz.disabled=matrix;
     $('plan').textContent = [iq ? 'IQP1' : s.source?.name, s.standard.toUpperCase(),
-      s.enabled ? s.lab : 'Bypassed · upstream only', iq ? '' : 'Seed '+s.seed].filter(Boolean).join(' · ');
+      s.enabled ? s.lab : antenna ? 'Antenna trial bypassed · 0% strength' : 'Bypassed · upstream only',
+      iq ? '' : 'Seed '+s.seed].filter(Boolean).join(' · ');
     $('description').textContent = config.catalog[s.key].description;
-    $('note').textContent = matrix ? 'Four chart runs with one seed, scores only.'
+    $('note').textContent = iq && antenna ? 'Antenna replay requires compact raw IQ8X4. Select the original standard before replay.'
+      : matrix ? 'Four chart runs with one seed, scores only.'
       : iq ? 'Select the original standard in the player before replay.'
       : 'Runs from the start using the current signal and filter controls. Streaming is measured here only.';
     $('go').textContent = running ? 'Running…' : iq ? 'Replay IQP1' : 'Run benchmark';
     $('benchSummary').textContent = (matrix ? 'Four cases' : f.mhz.value+' MHz') +
       ' · '+f.fields.value+' intervals' + (f.method.value==='auto' ? '' :
-      ' · '+({field:'Whole field',rows:'Streaming',compare:'Compare'})[f.method.value]);
+      ' · '+({field:'Whole field',rows:'Streaming',compare:'Compare',antenna:'Antenna'})[f.method.value]);
     $('go').disabled = running || !s.source;
   }
   function configure() {
@@ -259,9 +277,11 @@ export function setupBenchmark(config, player) {
       : src.id==='demo' ? 'demo' : src.duration ? 'video' : 'image';
     const file = capture ? $('iqFile').files[0] : src.file;
     data.standard = s.standard.toUpperCase();
-    data.trial = s.enabled ? s.key : 'upstream';
-    if(!s.enabled) data.method='auto';
-    data.strength = s.strength/100;
+    // A bypassed antenna trial must still replay raw IQ through both combiners.
+    const antenna=config.catalog[s.key].stage==='antenna';
+    data.trial = s.enabled || antenna ? s.key : 'upstream';
+    if(!s.enabled && !antenna) data.method='auto';
+    data.strength = s.enabled ? s.strength/100 : 0;
     if (!capture) {
       const [cnr,echo,interference,fade]=s.channel;
       Object.assign(data,{seed:s.seed,preset:s.preset,cnr,echo:echo/100,interference:interference/100,
@@ -299,5 +319,5 @@ export function setupBenchmark(config, player) {
       sync();
     }
   };
-  return {selectTrial, sourceChanged() { f.input.value='player'; sync(); }};
+  return {selectTrial, sync, sourceChanged() { f.input.value='player'; sync(); }};
 }

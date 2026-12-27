@@ -15,6 +15,10 @@ def verify(test):
     example = preview.HERE / "example"
     for i, trial in enumerate([None, example, *test.trials]):
         binary = test.temp / f"player-{i}.wasm"
+        if trial and preview.experiments.manifest(trial)["stage"] == "antenna":
+            with test.assertRaisesRegex(ValueError, "native benchmark"):
+                preview.build(trial, binary)
+            continue
         preview.build(trial, binary)
         data = binary.read_bytes()
         test.assertEqual(data[:8], b"\0asm\x01\0\0\0")

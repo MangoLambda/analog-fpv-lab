@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/* Native CPU cost of combination only, separate from the row model. */
+#include <time.h>
+
+/* Upper edges in 100 ns units, then successively double the step.
+ * A scheduler stall beyond the fine bins must not turn p99 into max. */
+enum { ARRAY_FINE = 8192, ARRAY_BINS = ARRAY_FINE + 40 * 256 };
+typedef struct {
+    uint64_t bins[ARRAY_BINS], blocks, samples, ns, active, peak;
+} array_meter;
+static array_meter cost[2];
+
+static uint64_t meter_now(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000000000 + t.tv_nsec;
+}
+
+void rf_array_clear(void) {
+    memset(cost, 0, sizeof cost);
+}
+
+static void meter_record(int b, uint64_t begin, int count, int changed) {
+    uint64_t ns = meter_now() - begin;
+    array_meter *m = &cost[b];
+    m->blocks++;
+    m->ns += ns;
+    if (ns > m->peak) m->peak = ns;
+    m->samples += count;
+    m->active += changed != 0;
+    uint64_t bin = (ns + 99) / 100;
+    if (bin >= ARRAY_FINE) {
+        uint64_t tail = bin - ARRAY_FINE;
+        unsigned group = 0;
+        while (tail >= 256 && group < 39) {
+            tail = (tail - 256) / 2;
+            group++;
+        }
+        bin = ARRAY_FINE + group * 256 + (tail < 256 ? tail : 255);
+    }
+    m->bins[bin]++;
+}
+
+int rf_array_report(void) {
+    FILE *f = fopen("antenna.csv", "w");
+    if (!f) return -1;
+    fputs("path,blocks,samples,total_us,active_blocks,p99_us,max_us\n", f);
+    for (int k = 0; k <= 1; ++k) {
+        array_meter *m = &cost[k];
+        uint64_t n = 0;
+        int bin = 0;
+        for (; bin < ARRAY_BINS; bin++)
+            if ((n += m->bins[bin]) * 100 >= m->blocks * 99) break;
+        uint64_t upper = bin;
+        if (bin >= ARRAY_FINE) {
+            int group = (bin - ARRAY_FINE) / 256;
+            uint64_t step = UINT64_C(1) << group;
+            upper = ARRAY_FINE + 256 * (step - 1) + ((bin - ARRAY_FINE) % 256 + 1) * step - 1;
+        }
+        fprintf(f, "%c,%llu,%llu,%.3f,%llu,%.3f,%.3f\n", 'A' + k,
+                (unsigned long long)m->blocks, (unsigned long long)m->samples, m->ns / 1000.,
+                (unsigned long long)m->active,
+                upper * 100 < m->peak ? upper / 10. : m->peak / 1000., m->peak / 1000.);
+    }
+    int bad = ferror(f);
+    return fclose(f) || bad;
+}

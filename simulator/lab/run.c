@@ -37,9 +37,12 @@ static void push(const uint8_t *bytes, int n, uint32_t gap) {
             fwrite(bytes, 1, n, archive) != (size_t)n)
             die("capture write failed");
     }
-    for (int k = 0; k < 2; k++)
-        if (stream_push(k, bytes, n, gap) < 0)
-            die("invalid receiver packet");
+    const uint8_t *b = bytes;
+#ifdef LAB_ANTENNA
+    b = rf_trial + (bytes - phase);
+#endif
+    if (stream_push(0, bytes, n, gap) < 0 || stream_push(1, b, n, gap) < 0)
+        die("invalid receiver packet");
 }
 
 static double alignment(int k) {
@@ -216,6 +219,10 @@ int main(int argc, char **argv) {
           "temporal_mae,motion_mae\n",
           csv);
     stream_reset(RUN_MODE, strength, lead);
+#ifdef LAB_ANTENNA
+    if (captured) rf_reset(pal, seed, bw);
+    rf_array_start(strength);
+#endif
     int scored = 0;
     if (captured) {
         /* A recording has no known camera timebase. Group whole packets in
@@ -255,9 +262,15 @@ int main(int argc, char **argv) {
             }
             if (t == 1) {
                 stream_clear_stats();
+#ifdef LAB_ANTENNA
+                rf_array_clear();
+#endif
                 mark();
             }
             int lost = t > 0 && t == gap_at ? (int)gap : 0;
+#ifdef LAB_ANTENNA
+            rf_array_gap((unsigned)lost);
+#endif
             float db = t > 0 && t >= drop_at && t < drop_at + drop ? -18 : cnr;
             int n = (acquire && t <= 0) ? rf_field(rgba, phase, ref, 60, 0, 0, 0, 0, ppm, 0)
                                         : rf_field(rgba, phase, ref, db, echo, interference, fade, hits,
@@ -281,6 +294,9 @@ int main(int argc, char **argv) {
         die("output error");
     if (archive && (ferror(archive) || fclose(archive)))
         die("signal write error");
+#ifdef LAB_ANTENNA
+    if (rf_array_report()) die("antenna timing write error");
+#endif
     timing(captured);
     return 0;
 }

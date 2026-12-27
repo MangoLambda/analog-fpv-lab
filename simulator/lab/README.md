@@ -1,6 +1,6 @@
 # Offline receiver lab
 
-Run the receiver against a moving chart, local video or recorded IQP1 radio samples. Synthetic runs model four antenna paths. During replay the packet format determines how the recorded samples are processed. The two paths split at phase input, with identical bytes and input times, then maintain independent decoder and picture histories. Choose a whole-field or streaming trial against upstream, or compare the two implementations directly. With no experiment, both paths use upstream to detect differences introduced by the test harness itself.
+Run the receiver against a moving chart, local video or recorded IQP1 radio samples. Synthetic runs model four antenna paths. During replay the packet format determines how the recorded samples are processed. The paths normally split at phase input. Antenna trials split earlier, at the four input IQ streams. A and B have independent receiver histories and identical input clocks. Choose a whole-field or streaming trial against upstream, or compare the two implementations directly. With no experiment, both paths use upstream to detect differences introduced by the test harness itself.
 
 The native lab uses the shared signal generator and the original receiver sources. It has no device interface. It does not require installed goggles software, root access, a radio, a network connection or a package manager.
 
@@ -16,6 +16,20 @@ python3 simulator/lab/run.py --video simulator/acadia.mp4 --pal --mhz 10 --previ
 
 The first command tests the simulator on its own. The trial-specific test is skipped unless you supply at least one experiment. The other commands print paths to offline HTML reports. Each run creates a new directory under `out/receiver-lab` unless you supply a new `--out` directory. A failed run may leave partial files. Use the presence of a completed report to distinguish a finished run.
 
+## Compare antennas before FM decoding
+
+In the browser, select an antenna experiment and click **Run benchmark**. The single-path live player cannot represent four-channel reception. For a repeatable PC test against the pinned CP combiner, use
+
+```sh
+python3 simulator/lab/run.py --trial simulator/experiments/adaptive --strength 1 \
+  --preset clean --array-profile spatial --cnr 10 --interference .95 --mhz 20 --seed 1337
+python3 simulator/lab/antenna_bench.py --cases clean burst fast600 --out out/quick-array
+```
+
+At reset the adapter gets the standard and bandwidth selected by the operator. A runs the pinned CP sum. B first runs its own copy, then receives the current block, per-arm samples, CP state, sum and mix setting. Its callback can replace the sum. Clean IQ, later blocks, impairment settings and decoder scores stay outside that interface. A strength of zero bypasses it. Host cost for combining appears separately in `antenna.csv`. See [results and controls](../../docs/antenna/README.md) and [channel assumptions](rf/PROFILES.md).
+
+For recordings use `--capture raw.iqp --trial simulator/experiments/adaptive --strength 1 --mhz 20` with the correct bandwidth and standard. This mode requires compact uncombined IQ8X4. Use `--strength 0` for A/A. It runs the 8-bit CP combiner on both paths, which differs from ordinary IQ8X4 playback. The wide format already contains averaged pairs. A loss resets the radio filters and estimator state on raw replay. A synthetic gap models missing delivery after the radio, so the CP front ends continue and the trial discards its adaptation history.
+
 ## Compare filtering methods
 
 | Option | A | B |
@@ -23,7 +37,8 @@ The first command tests the simulator on its own. The trial-specific test is ski
 | `--method rows` | Upstream | Streaming filter |
 | `--method field` | Upstream | Original whole-field filter |
 | `--method compare` | Original whole-field filter | Streaming filter |
-| `--method auto` (default) | Upstream | Streaming when present, otherwise the original method |
+| `--method antenna` | Upstream CP | Four-antenna trial |
+| `--method auto` (default) | Upstream | Streaming when present, otherwise the manifest method |
 
 The selection also works in `matrix.py`. With `compare`, each method has independent receiver, filter and display histories. The original filter only runs on A. The reference still uses the unmodified receiver. Requesting rows from a field-only source folder fails explicitly. A packet experiment retains packet processing with `auto`.
 

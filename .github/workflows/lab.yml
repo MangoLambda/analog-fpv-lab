@@ -19,5 +19,11 @@ jobs:
           persist-credentials: false
       - name: Build the lab with the pinned receiver
         run: docker build -f simulator/Dockerfile -t analog-lab-test .
-      - name: Test the receiver, preview and example
-        run: docker run --rm --network none analog-lab-test python3 simulator/lab/check.py --trial simulator/lab/example
+      - name: Test the receiver, preview and trusted experiments
+        run: |
+          docker run --rm --network none analog-lab-test python3 simulator/lab/check.py \
+            --trial simulator/lab/example --trial simulator/experiments/covmrc \
+            --trial simulator/experiments/mvdr --trial simulator/experiments/fsmrc \
+            --trial simulator/experiments/adaptive
+      - name: Check four-channel replay and profile isolation
+        run: docker run --rm --network none analog-lab-test python3 simulator/lab/antenna_test.py

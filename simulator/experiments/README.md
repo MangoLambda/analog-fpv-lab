@@ -28,13 +28,24 @@ Choose one processing stage. The strings below are the exact manifest values.
 | --- | --- | --- |
 | `picture` | `["field"]` | Forward samples to upstream in `lab_process`. Apply the filter to a copy of the decoded field in `lab_picture`. |
 | `packet` | `["packet"]` | Change how `lab_process` handles phase samples. Return the original picture from `lab_picture`. |
+| `antenna` | `["antenna"]` | Implement `array_reset` and `array_process` via `experiment.h`. Change B's four-antenna combination before FM decoding. Both paths use the same native decoder. |
 | `picture` | `["field", "rows"]` | Keep the field version and add [rows.h and rows.c](../lab/stream/README.md#integration). Direct comparison then runs the whole-field method on A and streaming on B. |
 
-List local C filenames in `sources`. Headers and `rows.c` are handled separately. The streaming build compiles `rows.c` independently of the field sources. Picture experiments support one optional slider named `strength`. Its browser range is 0–100 and C receives 0–1. Without the slider the browser passes 1. No UI or Docker registration is required.
+List local C filenames in `sources`. Headers and `rows.c` are handled separately. The streaming build compiles `rows.c` independently of the field sources. Picture and antenna experiments support one optional slider named `strength`. Its browser range is 0–100 and C receives 0–1. Without the slider the browser passes 1. No UI or Docker registration is required.
+
+### Antenna comparisons
+
+Use **Run benchmark** for antenna trials. The live player simulates a single FM path and stays off for this stage. The report can include playback. Both combiners get the same four-channel IQ samples, and zero strength bypasses the trial. Replay requires compact raw IQ8X4 in IQP1. Corrected PHASE8 has already discarded the separate antenna signals, so antenna trials disable phase export and replay.
+
+An antenna adapter implements `array_reset(int pal, int bandwidth_mhz)` for the configured receiver mode and `array_process` with the signature in [the guarded experiment](adaptive/experiment.h). The runner calls reset at startup and on loss. Process gets the independent B copy of CP state, read-only packed raw IQ, sample count, word stride, DC correction, gain shift, prefilled 8-bit complex sum and strength. Return 1 after replacing the sum or 0 to keep it. Do not retain caller buffers. Emitting a shorter block or deferring samples is unsupported. The trial has no clean input, impairment profile or future piece.
+
+For synthetic runs choose an [array profile](../lab/rf/PROFILES.md) in benchmark settings or pass `--array-profile` to `run.py` or `matrix.py`. Values are `standard` (default), `unequal`, `fast`, `fast600`, `spatial`, `spatial-fast`, `echoes` and `collinear`. Repeat either command with the same seed, profile and settings and omit `--trial` and `--method` for a baseline check.
+
+`antenna.csv` gives block counts, sample counts, total elapsed host time, active block counts, P99 and peak per-block time. The report and summary show B−A combining time per block and per millisecond of RF. The phase-to-row delay model excludes this work. Neither measurement predicts latency on the goggles.
 
 ## Verify your change
 
-The live player uses the same adapter and sources as the native field or packet method. Set the optional `preview_metric` to `luma` (default), `chroma` or `large` for the live graph. A picture adapter must process a copy in `lab_picture`. Only the native benchmark runs a streaming method. Keep preview sources freestanding for Clang's wasm32 target. A failed preview build still allows native runs.
+For picture and packet trials the live player uses the same adapter and sources as the native field or packet method. Set the optional `preview_metric` to `luma` (default), `chroma` or `large` for the live graph. A picture adapter must process a copy in `lab_picture`. Only the native benchmark runs streaming or antenna methods. Keep preview sources freestanding for Clang's wasm32 target. A failed preview build still allows native runs.
 
 From the repository root, with Docker running and the example copied, run these commands. Replace `example` with your folder ID for your own trial.
 

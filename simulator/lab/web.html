@@ -124,6 +124,11 @@
    <div class="plot"><canvas id="graph" aria-label="Errors by field"></canvas></div>
    <div class="legend"><span>Last 120 fields</span><button class="quiet" id="summary" disabled>Run summary</button></div>
   </article>
+  <article id="nativeOnly" hidden>
+   <div class="row heading"><i data-icon="signal"></i><h2>Native benchmark only</h2></div>
+   <p>Both receivers start with the same four antenna signals. B tests a new combiner before FM decoding. Set strength to zero or switch the trial off to check the upstream combiner on both paths.</p>
+   <p>Choose an array profile in benchmark settings. Run the benchmark for scores and optional playback. Raw IQ8X4 recordings also work.</p>
+  </article>
  </section>
  <footer>
   <div class="status"><span id="light"></span><span id="runStatus">Starting</span><span class="dot">·</span><span id="perf"></span></div>
@@ -176,6 +181,8 @@
    <label id="clockDrift">Clock error (ppm)<input name="ppm" type="number" min="-1000" max="1000" step="any" value="20" required></label>
   </div>
   <div id="synthetic">
+   <label>Array profile (native only)<select name="array_profile"></select></label>
+   <p>Profiles use the signal controls. Raise Multipath for echoes, Fade depth for fast fading and Interference for spatial or collinear signals.</p>
    <details><summary>Signal loss and capture</summary>
     <label><input type="checkbox" name="acquire_clean"> Acquire on a clean signal</label>
     <div class="grid">
@@ -218,7 +225,8 @@
  <div class="row heading"><h2>Using Analog Lab</h2><button class="quiet square close" aria-label="Close"><i data-icon="close"></i></button></div>
  <p>Choose an experiment beside the logo. Preview uses one simulated FM path and scores unscaled decoder fields. Playback may skip source positions to follow video time. Step advances one field. Both receivers see the same impaired samples.</p>
  <h3>Run benchmark</h3>
- <p>The native benchmark starts from the beginning. Synthetic runs use the selected source and signal controls with four simulated antenna paths. IQP1 replay uses recorded samples. Both receivers get identical phase bytes and keep separate decoder and picture histories. The benchmark applies upstream picture filters and scaling.</p>
+ <p>The native benchmark starts from the beginning. Synthetic runs use the selected source, seed, signal controls and array profile with four simulated antenna paths. IQP1 replay uses recorded samples. Receivers keep separate decoder and picture histories. The benchmark applies upstream picture filters and scaling.</p>
+ <p>Antenna trials compare combiners using identical four-channel IQ samples and the same downstream decoder. They run only in native benchmarks and need compact raw IQ8X4 for replay. Other trials share identical phase bytes. Antenna cost measures work on this host separately from the row delay model. Neither measures glass-to-glass latency.</p>
  <p>Use the settings beside Run benchmark for bandwidth, row budget, streaming methods, loss events and IQP1 replay. Streaming runs only in the native benchmark. Check how many intervals matched before comparing picture errors. Overall changes include intervals when either receiver lost lock.</p>
  <h3 id="how"></h3>
  <p id="explain"></p>

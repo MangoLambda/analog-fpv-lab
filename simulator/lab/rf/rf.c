@@ -7,7 +7,13 @@
 #include "../../../mod/view/fastgain.h"
 #include "../../../mod/view/iqlp.h"
 #include <math.h>
+#include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
+#ifdef LAB_ANTENNA
+#include "experiment.h"
+#include "meter.h"
+#endif
 
 /* File-replay mode. A full reset must clear the cadence counters too, which
  * offset_forget alone does not. */
@@ -33,7 +39,13 @@ static uint8_t fm[307200], phase_lut[IQP_LUT_SIZE];
 static uint16_t hits_at[RF_CAPACITY];
 static uint32_t samples[2][4 * BLOCK];
 static float sine[LUT + LUT / 4], radial[LUT];
-static front_t front[2];
+static front_t front[3];
+static int profile_reset(const char *, unsigned);
+#ifdef LAB_ANTENNA
+uint8_t rf_trial[RF_CAPACITY];
+static float trial_strength;
+static unsigned skip;
+#endif
 static struct {
     int pal, os;
     unsigned seed;
@@ -43,6 +55,19 @@ static struct {
     uint8_t older, previous;
     complex_t delay[TAP];
 } link;
+
+#ifdef LAB_ANTENNA
+void rf_array_start(float strength) {
+    trial_strength = strength;
+    skip = 0;
+    array_reset(link.pal, link.os * 10);
+    rf_array_clear();
+}
+void rf_array_gap(unsigned lost) {
+    skip = lost;
+    if (lost) array_reset(link.pal, link.os * 10);
+}
+#endif
 
 static inline uint32_t rnd(uint32_t *r) {
     uint32_t v = *r;
@@ -81,11 +106,15 @@ void rf_reset(int pal, unsigned seed, int bandwidth_mhz) {
         sine[j] = (float)sin(2.0 * M_PI * j / LUT);
     for (int j = 0; j < LUT; ++j)
         radial[j] = sqrtf((float)-log((j + 0.5) / LUT));
+    if (profile_reset(getenv("LAB_ARRAY_PROFILE"), link.seed)) {
+        fputs("Unknown array profile\n", stderr);
+        exit(1);
+    }
     iqp_build_phase_lut(phase_lut);
     memset(front, 0, sizeof front);
     memset(A, 0, sizeof A);
     g_now = 0;
-    for (int p = 0; p < 2; ++p) {
+    for (int p = 0; p < 3; ++p) {
         offset_forget(p);
         cp_mrc4_reset(&front[p].mrc);
         iqlp_reset(&front[p].lp);
@@ -132,6 +161,8 @@ static void motion(ray_t ray[4], float level, float echo, float fade, int residu
     }
 }
 
+#include "profiles.h"
+
 /* A short symmetric FIR approximates the narrower analogue channel before
  * the common upstream 6 MHz filter. It adds three sample times to both arms. */
 static inline float narrow_part(float m, float a, float b, float c) {
@@ -163,12 +194,27 @@ static inline complex_t adjacent(float amount, int active) {
     return phasor(link.jammer >> 1, 106.0f * amount);
 }
 
-static void block(int p, int n, uint8_t *out) {
+static void block(int p, int n, uint8_t *out, int stride) {
     static uint8_t mixed[2 * BLOCK], raw[BLOCK];
     front_t *u = front + p;
     uint32_t full, looked;
-    uint32_t pk = cp_mrc4_run(&u->mrc, samples[p], n, 2 * link.os, link.os + 1, u->up, FG_TOP >> 4, mixed,
+    const uint32_t *input = samples[p == 1];
+#ifdef LAB_ANTENNA
+    uint64_t begin = p == 1 ? 0 : meter_now();
+#endif
+    uint32_t pk = cp_mrc4_run(&u->mrc, input, n, stride, link.os + 1, u->up, FG_TOP >> 4, mixed,
                               &full, &looked);
+#ifdef LAB_ANTENNA
+    int changed = 0;
+    if (p == 2) {
+        /* No training on a hidden gap. A partially dropped block keeps the
+         * radio's #49 result, and adaptation resumes at the next boundary. */
+        if (skip) skip = (unsigned)n < skip ? skip - n : 0;
+        else if (trial_strength > 0)
+            changed = array_process(&u->mrc, input, n, stride, link.os + 1, u->up, mixed, trial_strength);
+    }
+    if (p != 1) meter_record(p == 2, begin, n, changed);
+#endif
     iqlp_load8(&u->lp, (const int8_t *)mixed, n, (int)u->up);
     iqlp_phase(&u->lp, n, phase_lut, raw);
     float dc[2];
@@ -228,8 +274,10 @@ int rf_field(const uint8_t *rgba, uint8_t *impaired, uint8_t *reference, float c
         int m = n - start < BLOCK ? n - start : BLOCK;
         float gain = front[0].gain, nominal = front[1].gain;
         for (int j = 0; j < m; ++j, ++link.time) {
-            if (!(j & 63))
+            if (!(j & 63)) {
                 motion(ray, level, echo, fade, residual);
+                profile_motion(ray, level, echo, fade);
+            }
             int k = start + j;
             int active = (link.time + link.packet_start) % 173568 < 3900 ||
                          (link.time + link.burst_start) % 1572864 < 19100;
@@ -258,13 +306,13 @@ int rf_field(const uint8_t *rgba, uint8_t *impaired, uint8_t *reference, float c
                             u = add(u, rotate(delayed, ray[a].reflected));
                         }
                         if (hits_at[k] || (active && interference > 0)) {
-                            complex_t interferer = rotate(event, ideal[a].direct);
+                            complex_t interferer = profile_interferer(event, a, ideal[a].direct);
                             interferer.i *= 1.0f / 80;
                             interferer.q *= 1.0f / 80;
                             u = hits_at[k] ? interferer : add(u, interferer);
                         }
                         uint32_t random = rnd(&link.noise);
-                        u = add(u, phasor(random >> 20, sigma * radial[random & (LUT - 1)]));
+                        u = add(u, phasor(random >> 20, sigma * profile_noise(a) * radial[random & (LUT - 1)]));
                         if (os == 1) {
                             u = narrow(front[0].fir[a], tick, u);
                             clean = narrow(front[1].fir[a], tick, clean);
@@ -281,11 +329,36 @@ int rf_field(const uint8_t *rgba, uint8_t *impaired, uint8_t *reference, float c
                 }
             }
         }
-        block(0, m, impaired + start);
-        block(1, m, reference + start);
+        block(0, m, impaired + start, 2 * os);
+        block(1, m, reference + start, 2 * os);
+#ifdef LAB_ANTENNA
+        block(2, m, rf_trial + start, 2 * os);
+#endif
     }
     link.older = fm[count - 2];
     link.previous = fm[count - 1];
     link.clock += picture * speed - count;
     return n;
 }
+
+#ifdef LAB_ANTENNA
+/* IQ8X4 is already at the decoder rate, including in wide recordings.
+ * Use the identical 8-bit CP output path on both sides. No resampling. */
+void rf_array_replay(const uint8_t *iq, int n, unsigned lost, uint8_t *out) {
+    if (lost) {
+        rf_array_gap(0);
+        array_reset(link.pal, link.os * 10);
+        for (int i = 0; i <= 2; i += 2) {
+            iqlp_reset(&front[i].lp);
+            cp_mrc4_reset(&front[i].mrc);
+            offset_forget(i);
+        }
+    }
+    for (int j = 0; j < n; j += BLOCK) {
+        const int m = n - j < BLOCK ? n - j : BLOCK;
+        memcpy(samples[0], iq + j * 8, (size_t)m * 8);
+        block(0, m, out + j, 2);
+        block(2, m, rf_trial + j, 2);
+    }
+}
+#endif

@@ -23,10 +23,10 @@ def manifest(folder):
     for key in ("name", "description"):
         require(isinstance(data.get(key), str) and data[key].strip(), key)
     stage = data.get("stage")
-    require(stage in ("picture", "packet"), "stage")
+    require(stage in ("picture", "packet", "antenna"), "stage")
     require(data.get("preview_metric", "luma") in ("luma", "chroma", "large"), "preview_metric")
     methods = data.get("methods")
-    require(methods == ["packet"] if stage == "packet" else
+    require(methods == [stage] if stage != "picture" else
             methods in (["field"], ["field", "rows"]), "methods")
     sources = data.get("sources")
     require(isinstance(sources, list) and sources, "sources")
@@ -42,7 +42,7 @@ def manifest(folder):
     controls = data.get("controls", [])
     require(isinstance(controls, list) and len(controls) <= 1, "controls")
     for c in controls:
-        require(isinstance(c, dict) and stage == "picture" and c.get("id") == "strength"
+        require(isinstance(c, dict) and stage in ("picture", "antenna") and c.get("id") == "strength"
                 and c.get("type") == "slider" and isinstance(c.get("label"), str)
                 and c.get("min") == 0 and c.get("max") == 100
                 and type(c.get("default")) is int and 0 <= c["default"] <= 100, "strength")
