@@ -1,0 +1,11 @@
+{
+  "id": "restore",
+  "name": "RF-aware line cleanup",
+  "description": "Use FM roughness and sync-tip noise to reduce local grain and isolated clicks on newly decoded lines.",
+  "stage": "antenna",
+  "methods": ["antenna"],
+  "sources": ["array.c"],
+  "controls": [
+    {"id": "strength", "label": "Line cleanup", "type": "slider", "min": 0, "max": 100, "default": 100}
+  ]
+}

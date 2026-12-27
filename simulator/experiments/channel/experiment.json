@@ -1,0 +1,22 @@
+{
+  "id": "channel",
+  "name": "Adaptive channel filter",
+  "description": "Trade excess RF bandwidth for lower FM noise on weak signals when the steering direction is stable.",
+  "stage": "antenna",
+  "methods": [
+    "antenna"
+  ],
+  "sources": [
+    "array.c"
+  ],
+  "controls": [
+    {
+      "id": "strength",
+      "label": "Adaptive mix",
+      "type": "slider",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    }
+  ]
+}

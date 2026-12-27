@@ -45,7 +45,15 @@ def compiler():
 
 
 METHODS = ("auto", "field", "rows", "compare", "antenna")
-ARRAY_PROFILES = ("standard", "unequal", "fast", "fast600", "spatial", "spatial-fast", "echoes", "collinear")
+FLIGHTS = {
+    # Nominal CNR, reflected voltage, fading and adjacent voltage.
+    "flight-open": (16, .30, .25, .10),
+    "flight-forest": (12, .45, .75, .15),
+    "flight-urban": (13, .70, .55, .70),
+    "flight-race": (14, .50, .55, .40),
+}
+ARRAY_PROFILES = ("standard", "unequal", "fast", "fast600", "spatial", "spatial-fast", "echoes", "collinear",
+                  *FLIGHTS)
 
 
 def select_method(trial, method):
@@ -376,7 +384,7 @@ def describe(rows):
 
 
 def antenna_cost(path):
-    """Native host measurements before phase extraction, outside the row model."""
+    """Native host measurements through the last experimental RF stage."""
     rows = records(path)
     if sorted(r["path"] for r in rows) != ["A", "B"]:
         raise ValueError("expected A and B in antenna.csv")
@@ -393,6 +401,7 @@ def antenna_cost(path):
         cost[r["path"]] = t
     if any(cost["A"][key] != cost["B"][key] for key in ("blocks", "samples")):
         raise ValueError("antenna paths disagree on input time")
+    cost["includes_phase"] = rows[0].get("includes_phase") == "1"
     cost["delta"] = {k: round(cost["B"][k] - cost["A"][k], 6)
                      for k in ("mean_us", "p99_us", "max_us", "total_us", "us_per_ms")}
     return cost
@@ -507,7 +516,8 @@ def run(a, binary):
         print(f"{key}   {nums}   hold={t['buffer_mean_us'] / 1000:.3f}ms")
     if "antenna" in result:
         d = result["antenna"]["delta"]
-        print(f"Antenna B-A on host   {d['mean_us']:+.3f} us/block   "
+        stage = "RF through phase" if result["antenna"]["includes_phase"] else "Antenna"
+        print(f"{stage} B-A on host   {d['mean_us']:+.3f} us/block   "
               f"{d['us_per_ms']:+.3f} us/ms of RF   excluded from modeled row delay")
     return result
 

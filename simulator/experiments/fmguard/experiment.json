@@ -1,0 +1,11 @@
+{
+  "id": "fmguard",
+  "name": "FM impulse repair",
+  "description": "Use IQ envelope surges and local FM history to conceal short bursts before line decoding.",
+  "stage": "antenna",
+  "methods": ["antenna"],
+  "sources": ["array.c"],
+  "controls": [
+    {"id": "strength", "label": "Impulse repair", "type": "slider", "min": 0, "max": 100, "default": 100}
+  ]
+}

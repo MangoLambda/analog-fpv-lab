@@ -6,7 +6,8 @@
 
 enum profile_kind {
     PROFILE_STANDARD, PROFILE_UNEQUAL, PROFILE_FAST, PROFILE_FAST600,
-    PROFILE_SPATIAL, PROFILE_SPATIAL_FAST, PROFILE_ECHOES, PROFILE_COLLINEAR
+    PROFILE_SPATIAL, PROFILE_SPATIAL_FAST, PROFILE_ECHOES, PROFILE_COLLINEAR,
+    PROFILE_OPEN, PROFILE_FOREST, PROFILE_URBAN, PROFILE_RACE
 };
 
 enum { PROFILE_TONES = 16 };
@@ -20,9 +21,12 @@ static inline complex_t profile_scale(complex_t z, float k) {
     return (complex_t){z.i * k, z.q * k};
 }
 
+#include "flight.h"
+
 static int profile_reset(const char *name, unsigned seed) {
     static const char *const names[] = {
-        "standard", "unequal", "fast", "fast600", "spatial", "spatial-fast", "echoes", "collinear"
+        "standard", "unequal", "fast", "fast600", "spatial", "spatial-fast", "echoes", "collinear",
+        "flight-open", "flight-forest", "flight-urban", "flight-race"
     };
     memset(&profile_state, 0, sizeof profile_state);
     if (!name) name = "standard";
@@ -30,6 +34,10 @@ static int profile_reset(const char *name, unsigned seed) {
     while (kind < sizeof names / sizeof *names && strcmp(name, names[kind])) ++kind;
     if (kind == sizeof names / sizeof *names) return -1;
     profile_state.kind = (enum profile_kind)kind;
+    if (kind >= PROFILE_OPEN) {
+        flight_reset(seed ? seed : 1337u);
+        return 0;
+    }
     if (kind == PROFILE_STANDARD || kind == PROFILE_UNEQUAL || kind == PROFILE_ECHOES) return 0;
 
     /* The profile has its own random stream. Changing propagation cannot

@@ -206,17 +206,21 @@ static void block(int p, int n, uint8_t *out, int stride) {
                               &full, &looked);
 #ifdef LAB_ANTENNA
     int changed = 0;
-    if (p == 2) {
-        /* No training on a hidden gap. A partially dropped block keeps the
-         * radio's #49 result, and adaptation resumes at the next boundary. */
-        if (skip) skip = (unsigned)n < skip ? skip - n : 0;
-        else if (trial_strength > 0)
-            changed = array_process(&u->mrc, input, n, stride, link.os + 1, u->up, mixed, trial_strength);
-    }
+    int enabled = p == 2 && !skip && trial_strength > 0;
+    if (p == 2 && skip) skip = (unsigned)n < skip ? skip - n : 0;
+    if (enabled)
+        changed = array_process(&u->mrc, input, n, stride, link.os + 1, u->up, mixed, trial_strength);
+#if !defined(LAB_CHANNEL_FILTER) && !defined(LAB_PHASE_REPAIR)
     if (p != 1) meter_record(p == 2, begin, n, changed);
 #endif
+#endif
     iqlp_load8(&u->lp, (const int8_t *)mixed, n, (int)u->up);
-    iqlp_phase(&u->lp, n, phase_lut, raw);
+#ifdef LAB_CHANNEL_FILTER
+    if (enabled && array_filter(&u->lp, n, phase_lut, raw))
+        changed = 1;
+    else
+#endif
+        iqlp_phase(&u->lp, n, phase_lut, raw);
     float dc[2];
     int learn = !offset_known(p);
     if (learn)
@@ -225,6 +229,13 @@ static void block(int p, int n, uint8_t *out, int stride) {
     if (!learn)
         offset_measure(raw, n, p, 1, dc);
 
+#ifdef LAB_PHASE_REPAIR
+    if (enabled) changed |= array_phase(mixed, out, n, trial_strength);
+#endif
+#if defined(LAB_CHANNEL_FILTER) || defined(LAB_PHASE_REPAIR)
+    /* For these trials A and B both include IQ filtering, phase and offset. */
+    if (p != 1) meter_record(p == 2, begin, n, changed);
+#endif
     /* cp_up thresholds. Gain commanded at block end affects the next block. */
     unsigned peak = pk >> 4;
     u->up = peak <= 10 ? 3 : peak <= 21 ? 2 : peak <= 42 ? 1 : 0;
@@ -268,17 +279,21 @@ int rf_field(const uint8_t *rgba, uint8_t *impaired, uint8_t *reference, float c
     const float level = ratio <= 0.31622777f ? 80.0f : 25.2982213f / ratio;
     const float sigma = level * ratio * (os == 2 ? 1.41421356f : 1);
     const int residual = ratio > 0 || echo || interference || fade || hits;
+    const int flying = profile_state.kind >= PROFILE_OPEN && residual;
     ray_t ray[4], ideal[4];
     motion(ideal, 80, 0, 0, 0);
     for (int start = 0; start < n; start += BLOCK) {
         int m = n - start < BLOCK ? n - start : BLOCK;
         float gain = front[0].gain, nominal = front[1].gain;
         for (int j = 0; j < m; ++j, ++link.time) {
+            int k = start + j;
             if (!(j & 63)) {
                 motion(ray, level, echo, fade, residual);
                 profile_motion(ray, level, echo, fade);
             }
-            int k = start + j;
+            if (flying && (!k || !(link.time & (FLIGHT_KNOT-1))))
+                flight_update(level, echo, fade);
+            int second = flying && interference > 0 && (link.time + flight.start2) % 117760 < 7900;
             int active = (link.time + link.packet_start) % 173568 < 3900 ||
                          (link.time + link.burst_start) % 1572864 < 19100;
             double t = link.clock + (k - prefix) * speed;
@@ -289,6 +304,7 @@ int rf_field(const uint8_t *rgba, uint8_t *impaired, uint8_t *reference, float c
                 complex_t event = adjacent(interference, active);
                 if (hits_at[k])
                     event = phasor(hits_at[k] + s * 567, 178);
+                if (flying) flight_sample(tick, echo, interference, second);
                 uint32_t *iq = samples[0] + (j * os + s) * 2;
                 uint32_t *ref = samples[1] + (j * os + s) * 2;
                 for (int pair = 0; pair < 2; ++pair) {
@@ -296,8 +312,9 @@ int rf_field(const uint8_t *rgba, uint8_t *impaired, uint8_t *reference, float c
                     for (int side = 0; side < 2; ++side) {
                         int a = 2 * pair + side;
                         complex_t clean = rotate(tx, ideal[a].direct);
-                        complex_t u = rotate(tx, ray[a].direct);
-                        if (echo > 0) {
+                        complex_t u = flying ? flight_receive(a, tx, echo > 0, event, active && interference > 0,
+                                                              second, hits_at[k]) : rotate(tx, ray[a].direct);
+                        if (!flying && echo > 0) {
                             unsigned d = tick - ray[a].lag;
                             complex_t now = link.delay[d & (TAP - 1)],
                                       old = link.delay[(d - 1) & (TAP - 1)];
@@ -305,14 +322,16 @@ int rf_field(const uint8_t *rgba, uint8_t *impaired, uint8_t *reference, float c
                             complex_t delayed = {now.i + f * (old.i - now.i), now.q + f * (old.q - now.q)};
                             u = add(u, rotate(delayed, ray[a].reflected));
                         }
-                        if (hits_at[k] || (active && interference > 0)) {
+                        if (!flying && (hits_at[k] || (active && interference > 0))) {
                             complex_t interferer = profile_interferer(event, a, ideal[a].direct);
                             interferer.i *= 1.0f / 80;
                             interferer.q *= 1.0f / 80;
                             u = hits_at[k] ? interferer : add(u, interferer);
                         }
                         uint32_t random = rnd(&link.noise);
-                        u = add(u, phasor(random >> 20, sigma * profile_noise(a) * radial[random & (LUT - 1)]));
+                        float floor_gain = flying ? flight.noise[a] : profile_noise(a);
+                        u = add(u, phasor(random >> 20, sigma * floor_gain * radial[random & (LUT - 1)]));
+                        if (flying) u.q += flight.skew[a] * u.i + flight.imbalance[a] * u.q;
                         if (os == 1) {
                             u = narrow(front[0].fir[a], tick, u);
                             clean = narrow(front[1].fir[a], tick, clean);

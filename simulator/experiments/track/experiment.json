@@ -1,0 +1,11 @@
+{
+  "id": "track",
+  "name": "Noise-whitened tracking MRC",
+  "description": "Track coherent weak signals and reduce the contribution of noisy antennas.",
+  "stage": "antenna",
+  "methods": ["antenna"],
+  "sources": ["track.c"],
+  "controls": [
+    {"id": "strength", "label": "Tracked mix", "type": "slider", "min": 0, "max": 100, "default": 100}
+  ]
+}

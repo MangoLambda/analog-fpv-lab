@@ -1,0 +1,22 @@
+{
+  "id": "fusion",
+  "name": "Guarded reception",
+  "description": "Apply spatial interference rejection and FM impulse repair on NTSC only when steering is stable.",
+  "stage": "antenna",
+  "methods": [
+    "antenna"
+  ],
+  "sources": [
+    "array.c"
+  ],
+  "controls": [
+    {
+      "id": "strength",
+      "label": "Adaptive mix",
+      "type": "slider",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    }
+  ]
+}

@@ -57,7 +57,7 @@ On Windows use `wsl --exec python3 simulator/lab/web.py`. Open [Analog Lab](http
 
 The browser uses a lightweight WebAssembly preview with one simulated FM path. It scores unscaled decoder fields and can skip source positions to follow the video clock. Picture experiments operate on a copy of the upstream field. Packet experiments process phase samples independently. Preview exports describe these live observations.
 
-The native benchmark starts from the beginning. Synthetic runs use the selected source, standard, seed and channel settings with four simulated antenna paths. IQP1 replay uses recorded samples. Both receiver paths get the same phase bytes, keep separate decoder and picture histories, and run upstream picture filtering and scaling.
+The native benchmark starts from the beginning. Synthetic runs use the selected source, standard, seed and channel settings with four simulated antenna paths. IQP1 replay uses recorded samples. Antenna trials split at raw IQ. Other trials start with the same phase bytes. The two paths keep separate decoder and picture histories. In **Benchmark settings**, choose a flight profile and click **Use flight settings** for a suggested signal. Expand **Explore recorded benchmark results** for the [sensitivity and flight reports](../docs/flight/README.md).
 
 The benchmark uses the selected experiment and strength. Preview bypass selects upstream on both sides. For streaming, choose the native method in benchmark settings. The live player keeps showing the field version. Native events, bandwidth, clock drift and timing apply to benchmarks only. Expect the two models to give different scores.
 

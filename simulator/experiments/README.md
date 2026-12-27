@@ -39,6 +39,14 @@ Use **Run benchmark** for antenna trials. The live player simulates a single FM 
 
 An antenna adapter implements `array_reset(int pal, int bandwidth_mhz)` for the configured receiver mode and `array_process` with the signature in [the guarded experiment](adaptive/experiment.h). The runner calls reset at startup and on loss. Process gets the independent B copy of CP state, read-only packed raw IQ, sample count, word stride, DC correction, gain shift, prefilled 8-bit complex sum and strength. Return 1 after replacing the sum or 0 to keep it. Do not retain caller buffers. Emitting a shorter block or deferring samples is unsupported. The trial has no clean input, impairment profile or future piece.
 
+Native antenna experiments may also declare optional callbacks in their local `experiment.h`.
+
+* `LAB_CHANNEL_FILTER` enables `array_filter` after loading signed I/Q. Return zero to use upstream. A replacement must produce the same number of phase bytes with the same three-sample centre delay and advance the shared history exactly once. See [channel](channel/).
+* `LAB_PHASE_REPAIR` enables `array_phase` after phase and offset processing on B. The upstream offset estimator still observes the original phase. Avoid a new discontinuity when returning from increment repair. See [fmguard](fmguard/).
+* `LAB_RF_ROWS` enables `array_rows` after a packet releases decoded lines and before they enter the original scaler. Read only the supplied packet and available lines. Modify only the newly released lines. See [restore](restore/).
+
+The first two hooks include channel filtering through phase correction on **both** sides of the RF meter (`includes_phase=1`). Otherwise the RF meter covers combining. Row work is in `timing.csv` under `trial_us`. Active block counts cover RF interventions only. Repeated phase rotations that preserve increments can persist after an intervention.
+
 For synthetic runs choose an [array profile](../lab/rf/PROFILES.md) in benchmark settings or pass `--array-profile` to `run.py` or `matrix.py`. Values are `standard` (default), `unequal`, `fast`, `fast600`, `spatial`, `spatial-fast`, `echoes` and `collinear`. Repeat either command with the same seed, profile and settings and omit `--trial` and `--method` for a baseline check.
 
 `antenna.csv` gives block counts, sample counts, total elapsed host time, active block counts, P99 and peak per-block time. The report and summary show B−A combining time per block and per millisecond of RF. The phase-to-row delay model excludes this work. Neither measurement predicts latency on the goggles.

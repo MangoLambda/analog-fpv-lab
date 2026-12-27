@@ -81,7 +81,7 @@ th:first-child{z-index:3}tr:hover td{background:#243a44}.good{color:var(--mint)}
 <p>Review includes any validity loss, higher paired error, missing matches or changed pictures in fast fading. Changes alone do not indicate a regression. Changed counts include unmatched intervals.</p>
 <div class="scroll" tabindex="0" aria-label="Individual runs"><table id="runs"></table></div>
 <h2>Timing limits</h2>
-<p>Host time is the mean B−A combining cost per block, weighted by block count. CPU load and parallel jobs affect it. Buffering is the largest reported mean B−A hold for a run. The row model excludes combining cost. Neither measure predicts on-device or glass-to-glass latency.</p>
+<p>Host time is the mean B−A RF cost per block, weighted by block count. Trials that change the channel filter or repair phase include the shared phase processing time for both paths. Row cleanup is timed separately. CPU load and parallel jobs affect it. Buffering is the largest reported mean B−A hold for a run. The row model excludes combining cost. Neither measure predicts on-device or glass-to-glass latency.</p>
 </main>
 <script id="matrix" type="application/json">__DATA__</script>
 <script>

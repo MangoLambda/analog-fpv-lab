@@ -30,6 +30,12 @@ At reset the adapter gets the standard and bandwidth selected by the operator. A
 
 For recordings use `--capture raw.iqp --trial simulator/experiments/adaptive --strength 1 --mhz 20` with the correct bandwidth and standard. This mode requires compact uncombined IQ8X4. Use `--strength 0` for A/A. It runs the 8-bit CP combiner on both paths, which differs from ordinary IQ8X4 playback. The wide format already contains averaged pairs. A loss resets the radio filters and estimator state on raw replay. A synthetic gap models missing delivery after the radio, so the CP front ends continue and the trial discards its adaptation history.
 
+## Flight simulation and sensitivity
+
+[Run a sweep](../../docs/flight/README.md) with `sensitivity.py`. Compare nominal carrier-to-noise ratio against the fraction of usable intervals. The offline `sensitivity_report.py` opens a local report without a server or external packages. In the player, go to **Benchmark settings** and expand **Explore recorded benchmark results** for the bundled sweeps. New runs use a separate output directory.
+
+For one flight in the web player, select a flight profile in **Benchmark settings** and use **Use flight settings**. The suggested values set the channel controls, clock drift and impulse count. The native comparison processes the four inputs. The single-signal preview does not simulate the route.
+
 ## Compare filtering methods
 
 | Option | A | B |

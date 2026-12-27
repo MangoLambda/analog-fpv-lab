@@ -123,11 +123,12 @@ function displayScores(r) {
     const notes = [];
     if (r.antenna) {
       const {A, B, delta} = r.antenna;
-      for (const [key,label] of [['mean_us','Combining / block'], ['p99_us','Combining P99'],
-                                 ['max_us','Combining worst'], ['us_per_ms','Combining / ms of RF']]) {
+      for (const [key,label] of [['mean_us','RF / block'], ['p99_us','RF P99'],
+                                 ['max_us','RF worst'], ['us_per_ms','RF / ms of input']]) {
         metric(label,A[key],B[key],delta[key],' µs',3);
       }
-      notes.push('Combining times show host work outside the row model. B active on '+
+      notes.push((r.antenna.includes_phase ? 'Combining through phase correction' : 'Antenna combining')+
+                 ' measured separately from row times. B active on '+
                  B.active_blocks+'/'+B.blocks+' blocks.');
     }
     if (!r.matched) notes.push('No matched intervals. Paired quality scores are unavailable.');
@@ -210,6 +211,20 @@ function results({folder,cases,signal,summaries}) {
 export function setupBenchmark(config, player) {
   let running = false;
   for (const id of config.array_profiles) f.array_profile.add(new Option(id,id));
+  f.array_profile.onchange = () => {
+    const values = config.flights?.[f.array_profile.value];
+    $('flight').hidden = !values;
+    if (!values) return;
+    const [cnr, echo, fade, interference] = values;
+    $('flightPlan').textContent = 'Suggested flight settings / '+cnr+' dB CNR / '+
+      Math.round(echo*100)+'% echo / '+Math.round(fade*100)+'% fade / '+
+      Math.round(interference*100)+'% interference / no impulses or clock error';
+  };
+  $('applyFlight').onclick = () => {
+    player.applyFlight(config.flights[f.array_profile.value]);
+    sync();
+    $('flightPlan').textContent = 'Flight settings applied. Adjust signal controls to customize this run.';
+  };
   const finish = config.autoStop && manageSession(player, () => running);
   if (config.warnings.length) player.notify(config.warnings.join(' · '));
   function show(id, visible) {

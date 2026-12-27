@@ -155,6 +155,8 @@ dialog .close{margin-left:auto}
 #timing .more{color:#ffc984}
 #downloads a{display:inline-block;text-decoration:none;font-weight:600;margin-top:8px}
 #downloads a:hover{text-decoration:underline}
+#evidence nav{display:flex;flex-wrap:wrap;gap:8px 14px;padding:4px 0 10px}
+#evidence a{color:var(--accent);font-size:14px;text-underline-offset:3px}
 dialog h3{font-size:15px;font-weight:600;margin:17px 0 6px;color:var(--accent)}
 dialog p{color:#c1cace;line-height:1.5;font-size:14px;margin:8px 0}
 .credits{color:var(--fade);font-size:12px;border-top:1px solid var(--line);margin:18px 0 0;padding-top:12px}

@@ -1,0 +1,11 @@
+{
+  "id": "widefir",
+  "name": "Wideband FIR equalizer",
+  "description": "Fit a regularized four-channel FIR to reduce FM envelope distortion from delayed echoes.",
+  "stage": "antenna",
+  "methods": ["antenna"],
+  "sources": ["widefir.c"],
+  "controls": [
+    {"id": "strength", "label": "Correction", "type": "slider", "min": 0, "max": 100, "default": 100}
+  ]
+}

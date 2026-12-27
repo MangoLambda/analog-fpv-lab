@@ -106,7 +106,8 @@ static void check_profiles(void) {
 static void check_isolation(void) {
     static uint8_t clean[RF_CAPACITY], first[RF_CAPACITY];
     const char *profiles[] = {"standard", "unequal", "fast", "fast600", "spatial",
-                              "spatial-fast", "echoes", "collinear"};
+                              "spatial-fast", "echoes", "collinear", "flight-open",
+                              "flight-forest", "flight-urban", "flight-race"};
     for (unsigned i = 0; i < sizeof profiles / sizeof *profiles; ++i) {
         for (int pass = 0; pass < 3; ++pass) {
             rf_reset(0, 1337, 20);

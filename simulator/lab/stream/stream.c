@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#ifdef LAB_TRIAL
+#if defined(LAB_TRIAL) || defined(LAB_ANTENNA)
 #include "experiment.h"
 #endif
 #ifdef LAB_ROWS
@@ -334,6 +334,15 @@ static int piece(path_t *p, meters_t *m, const uint8_t *phase, uint32_t n) {
         double copy_us = (now_ns() - before) / 1000.0;
         p->scaler_free += copy_us;
         m->staging_us += copy_us;
+#ifdef LAB_RF_ROWS
+        /* Only the current packet and the lines it has already released.
+         * No calls on A, the clean path, dropped input, or bypass. */
+        if (p == &paths[1] && phase && strength > 0) {
+            uint64_t tick = now_ns();
+            array_rows(&p->field, p->arrived, lines, phase, n, strength);
+            p->scaler_free += record(&m->trial, tick);
+        }
+#endif
     }
     while (p->arrived < lines)
         p->ready[p->arrived++] = arrival;

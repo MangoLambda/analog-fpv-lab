@@ -5,13 +5,13 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Analog Lab · FPV decoder simulator</title>
+<title>Analog FPV Lab · Decoder simulator</title>
 <link rel="stylesheet" href="/player.css">
 </head>
 <body>
 <header>
  <div class="wrap head">
-  <div class="logotype"><svg aria-hidden="true" viewBox="0 0 40 40"><rect width="40" height="40" rx="11"/><path d="M5 21h7l4-12 7 22 4-13 2 3h6" fill="none" stroke="#111710" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Analog Lab</div>
+  <div class="logotype"><svg aria-hidden="true" viewBox="0 0 40 40"><rect width="40" height="40" rx="11"/><path d="M5 21h7l4-12 7 22 4-13 2 3h6" fill="none" stroke="#111710" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Analog FPV Lab</div>
   <div class="drop lab-picker">
    <button id="experiment" aria-expanded="false" aria-label="Choose experiment"><i data-icon="wave"></i><span id="name"></span><i data-icon="chevron"></i></button>
    <div class="menu" id="experiments" hidden></div>
@@ -166,6 +166,18 @@
  <div class="row heading"><h2 id="benchTitle">Benchmark settings</h2><button class="quiet square close" aria-label="Close"><i data-icon="close"></i></button></div>
  <form id="setup">
   <p id="plan"></p>
+  <details id="evidence">
+   <summary>Explore recorded benchmark results</summary>
+   <p>Paired simulated runs against upstream #49. Open a report in a new tab.</p>
+   <nav aria-label="Reference benchmarks">
+    <a target="_blank" rel="noopener" href="/sensitivity">Sensitivity sweeps</a>
+    <a target="_blank" rel="noopener" href="/holdout">Held-out seeds</a>
+    <a target="_blank" rel="noopener" href="/methods">Receiver trials</a>
+    <a target="_blank" rel="noopener" href="/tracking">Weak NTSC</a>
+    <a target="_blank" rel="noopener" href="/motion">Fast fades and recovery</a>
+    <a target="_blank" rel="noopener" href="/routes">Continuous flights</a>
+   </nav>
+  </details>
   <label>Input<select name="input"><option value="player">Current player source</option><option value="capture">IQP1 recording</option></select></label>
   <div id="capture" hidden>
    <label>IQP1 file (up to 512 MiB)<input type="file" id="iqFile" required></label>
@@ -182,6 +194,10 @@
   </div>
   <div id="synthetic">
    <label>Array profile (native only)<select name="array_profile"></select></label>
+   <div id="flight" hidden>
+    <p id="flightPlan"></p>
+    <button type="button" id="applyFlight">Use flight settings</button>
+   </div>
    <p>Profiles use the signal controls. Raise Multipath for echoes, Fade depth for fast fading and Interference for spatial or collinear signals.</p>
    <details><summary>Signal loss and capture</summary>
     <label><input type="checkbox" name="acquire_clean"> Acquire on a clean signal</label>
@@ -226,7 +242,7 @@
  <p>Choose an experiment beside the logo. Preview uses one simulated FM path and scores unscaled decoder fields. Playback may skip source positions to follow video time. Step advances one field. Both receivers see the same impaired samples.</p>
  <h3>Run benchmark</h3>
  <p>The native benchmark starts from the beginning. Synthetic runs use the selected source, seed, signal controls and array profile with four simulated antenna paths. IQP1 replay uses recorded samples. Receivers keep separate decoder and picture histories. The benchmark applies upstream picture filters and scaling.</p>
- <p>Antenna trials compare combiners using identical four-channel IQ samples and the same downstream decoder. They run only in native benchmarks and need compact raw IQ8X4 for replay. Other trials share identical phase bytes. Antenna cost measures work on this host separately from the row delay model. Neither measures glass-to-glass latency.</p>
+ <p>Antenna trials compare combiners using identical four-channel IQ samples and the same downstream decoder. They run only in native benchmarks and need compact raw IQ8X4 for replay. Other trials share identical phase bytes. RF cost measures work on this host separately from the row delay model. Some trials include phase processing or a separate row pass. Neither measures glass-to-glass latency.</p>
  <p>Use the settings beside Run benchmark for bandwidth, row budget, streaming methods, loss events and IQP1 replay. Streaming runs only in the native benchmark. Check how many intervals matched before comparing picture errors. Overall changes include intervals when either receiver lost lock.</p>
  <h3 id="how"></h3>
  <p id="explain"></p>

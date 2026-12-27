@@ -21,8 +21,11 @@ def summary(tag, result):
         "total": result["intervals"],
     }
     row.update({"delta_" + key: value for key, value in result["delta"].items()})
-    for side, cost in result.get("antenna", {}).items():
-        row.update({side + "_antenna_" + key: value for key, value in cost.items()})
+    if "antenna" in result:
+        row["antenna_includes_phase"] = result["antenna"]["includes_phase"]
+        for side in ("A", "B", "delta"):
+            cost = result["antenna"][side]
+            row.update({side + "_antenna_" + key: value for key, value in cost.items()})
     for k in "AB":
         path, timing = result[k], result["timing"][k]
         row.update({k + "_" + m: path["paired"][m] for m in run.METRICS})

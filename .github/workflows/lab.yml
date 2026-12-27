@@ -24,6 +24,12 @@ jobs:
           docker run --rm --network none analog-lab-test python3 simulator/lab/check.py \
             --trial simulator/lab/example --trial simulator/experiments/covmrc \
             --trial simulator/experiments/mvdr --trial simulator/experiments/fsmrc \
-            --trial simulator/experiments/adaptive
+            --trial simulator/experiments/adaptive --trial simulator/experiments/gsc \
+            --trial simulator/experiments/subset --trial simulator/experiments/track \
+            --trial simulator/experiments/channel --trial simulator/experiments/widefir \
+            --trial simulator/experiments/fmguard --trial simulator/experiments/restore \
+            --trial simulator/experiments/fusion --trial simulator/experiments/subband
+      - name: Verify sensitivity calculations
+        run: docker run --rm --network none analog-lab-test python3 simulator/lab/sensitivity_test.py
       - name: Check four-channel replay and profile isolation
         run: docker run --rm --network none analog-lab-test python3 simulator/lab/antenna_test.py

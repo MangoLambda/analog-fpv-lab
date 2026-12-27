@@ -1,0 +1,22 @@
+{
+  "id": "gsc",
+  "name": "Generalized sidelobe canceller",
+  "description": "Suppress spatial interference using a loaded blocking matrix and a robust per-block power estimate.",
+  "stage": "antenna",
+  "methods": [
+    "antenna"
+  ],
+  "sources": [
+    "array.c"
+  ],
+  "controls": [
+    {
+      "id": "strength",
+      "label": "Adaptive mix",
+      "type": "slider",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    }
+  ]
+}

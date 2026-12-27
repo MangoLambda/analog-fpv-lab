@@ -1,0 +1,5 @@
+trial,scene,standard,mhz,metric,target,A,B,gain_db
+track,steady,NTSC,10,usable,0.9,1,1,0.0
+track,steady,NTSC,10,detail,0.9,3.5,3.5,0.0
+track,steady,NTSC,20,usable,0.9,1.5,1,0.5
+track,steady,NTSC,20,detail,0.9,4,4,0.0

@@ -1,0 +1,22 @@
+{
+  "id": "subset",
+  "name": "Antenna subset selection",
+  "description": "Exclude a persistently noisy branch when three other antennas have lower measured noise.",
+  "stage": "antenna",
+  "methods": [
+    "antenna"
+  ],
+  "sources": [
+    "array.c"
+  ],
+  "controls": [
+    {
+      "id": "strength",
+      "label": "Adaptive mix",
+      "type": "slider",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    }
+  ]
+}

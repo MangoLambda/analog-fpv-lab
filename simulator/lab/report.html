@@ -83,10 +83,10 @@ pre{overflow:auto;font-size:13px}
 <small id="latencyNote"></small></details>
 <p>Delay runs from phase input to scaled rows becoming ready, including buffering, host processing and queues. All emitted rows count, even during loss. Gaps mean no output. The model excludes RF processing, transport and panel scanout.</p>
 <div id="antenna" hidden>
-<h2>Antenna combining on host</h2>
+<h2 id="frontTitle">Antenna combining on host</h2>
 <table><thead><tr><th>Metric</th><th class="control"></th><th class="trial"></th><th>Change</th></tr></thead>
 <tbody id="antennaTiming"></tbody></table>
-<p>Both paths combine the same four-channel IQ samples before FM decoding. These elapsed host times are separate from modeled row delay. Neither measures device or glass-to-glass latency.</p>
+<p>Both paths receive the same four-channel IQ samples. Active blocks count RF corrections. Row filters are timed separately. These elapsed host times are separate from modeled row delay. Neither measures device or glass-to-glass latency.</p>
 </div>
 <div id="hold" hidden>
 <h2>Time waiting for later lines</h2>
@@ -218,6 +218,7 @@ function showLatency(){
   if(run.antenna){
     $('antenna').hidden=false;
     const {A,B,delta}=run.antenna;
+    if(run.antenna.includes_phase) $('frontTitle').textContent='Host front end through FM phase and offset correction';
     row('antennaTiming','Blocks',A.blocks,B.blocks,'—');
     row('antennaTiming','Trial active',A.active_blocks,B.active_blocks,'—');
     for(const [key,label] of [['mean_us','Mean per block'],['p99_us','P99 per block'],

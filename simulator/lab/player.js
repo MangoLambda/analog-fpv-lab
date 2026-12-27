@@ -927,6 +927,13 @@ async function boot() {
   $('snap').disabled = true;
   const bench = setupBenchmark(config, {
     snapshot: () => ({...settings(), key: current, source, bars}),
+    applyFlight([cnr, echo, fade, interference]) {
+      for (const [id, n] of Object.entries({cnr, echo:echo*100, fade:fade*100, interference:interference*100, amount:0}))
+        setControl(id, Math.round(n));
+      $('setup').elements.ppm.value = 0;
+      updatePreset();
+      changeSignal();
+    },
     pause: () => play(false),
     shutdown: () => { stopClock(); playing = false; worker?.terminate(); },
     notify,

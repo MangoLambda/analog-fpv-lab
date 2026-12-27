@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/* Native CPU cost of combination only, separate from the row model. */
+/* Front end to the last experimental stage, separate from the row model. */
 #include <time.h>
 
 /* Upper edges in 100 ns units, then successively double the step.
@@ -44,7 +44,7 @@ static void meter_record(int b, uint64_t begin, int count, int changed) {
 int rf_array_report(void) {
     FILE *f = fopen("antenna.csv", "w");
     if (!f) return -1;
-    fputs("path,blocks,samples,total_us,active_blocks,p99_us,max_us\n", f);
+    fputs("path,blocks,samples,total_us,active_blocks,p99_us,max_us,includes_phase\n", f);
     for (int k = 0; k <= 1; ++k) {
         array_meter *m = &cost[k];
         uint64_t n = 0;
@@ -57,10 +57,15 @@ int rf_array_report(void) {
             uint64_t step = UINT64_C(1) << group;
             upper = ARRAY_FINE + 256 * (step - 1) + ((bin - ARRAY_FINE) % 256 + 1) * step - 1;
         }
-        fprintf(f, "%c,%llu,%llu,%.3f,%llu,%.3f,%.3f\n", 'A' + k,
+#if defined(LAB_CHANNEL_FILTER) || defined(LAB_PHASE_REPAIR)
+        const int includes_phase = 1;
+#else
+        const int includes_phase = 0;
+#endif
+        fprintf(f, "%c,%llu,%llu,%.3f,%llu,%.3f,%.3f,%d\n", 'A' + k,
                 (unsigned long long)m->blocks, (unsigned long long)m->samples, m->ns / 1000.,
                 (unsigned long long)m->active,
-                upper * 100 < m->peak ? upper / 10. : m->peak / 1000., m->peak / 1000.);
+                upper * 100 < m->peak ? upper / 10. : m->peak / 1000., m->peak / 1000., includes_phase);
     }
     int bad = ferror(f);
     return fclose(f) || bad;

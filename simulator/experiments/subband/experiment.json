@@ -1,0 +1,11 @@
+{
+  "id": "subband",
+  "name": "Causal subband MMSE",
+  "description": "Fit a four-antenna Wiener correction in 32 frequency bins and retain only causal FIR taps.",
+  "stage": "antenna",
+  "methods": ["antenna"],
+  "sources": ["subband.c"],
+  "controls": [
+    {"id": "strength", "label": "Correction", "type": "slider", "min": 0, "max": 100, "default": 100}
+  ]
+}

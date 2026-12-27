@@ -16,6 +16,17 @@ from urllib.parse import urlsplit
 import run
 import experiments
 import preview
+import sensitivity_report
+
+# Only the fixed benchmark releases bundled with this build can be served.
+REPORTS = {
+    "/sensitivity": "sweep.csv",
+    "/holdout": "holdout.csv",
+    "/methods": "methods.csv",
+    "/tracking": "tracking.csv",
+    "/motion": "motion.csv",
+    "/routes": "routes.csv",
+}
 
 ASSETS = {"/": ("web.html", "text/html; charset=utf-8"),
           "/player.js": ("player.js", "text/javascript"),
@@ -220,6 +231,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         path = urlsplit(self.path).path
         lab = self.server.lab
+        if path in REPORTS:
+            csv_path = run.HERE / "evidence" / REPORTS[path]
+            if not csv_path.is_file():
+                return self.send_error(404)
+            return self.reply(200, "text/html; charset=utf-8", sensitivity_report.render(csv_path))
         if path in ASSETS:
             filename, mime = ASSETS[path]
             return self.reply(200, mime, run.HERE / filename)
@@ -237,7 +253,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/config":
             return self.reply(200, "application/json", json.dumps({
                 "catalog": lab.catalog, "warnings": lab.warnings, "methods": lab.methods, "presets": run.PRESETS,
-                "array_profiles": run.ARRAY_PROFILES,
+                "array_profiles": run.ARRAY_PROFILES, "flights": run.FLIGHTS,
                 "persistent": lab.results != lab.root,
                 "autoStop": self.server.session is not None,
                 "preview": bool(shutil.which("ffmpeg") or shutil.which("ffmpeg.exe")),

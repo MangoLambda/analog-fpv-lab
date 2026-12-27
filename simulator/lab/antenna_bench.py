@@ -61,6 +61,7 @@ def score(root, trial, label, name, binary, args):
         row["delta_"+key] = None if value is None else round(value, 4)
     if result["antenna"]["A"]["active_blocks"]:
         raise RuntimeError("An experiment ran on the reference receiver")
+    row["includes_phase"] = int(meter["includes_phase"])
     row["extra_us"] = round(meter["delta"]["mean_us"], 3)
     # Verify A follows the exact same path across builds, including lock
     # and the position of field boundaries. Never compare timing as data.

@@ -71,6 +71,13 @@ class AntennaTest(unittest.TestCase):
                 for path in "AB":
                     self.assertEqual(result["timing"][path]["lost_samples"], lost)
 
+    def test_flight(self):
+        exe = self.root / "flight"
+        subprocess.run([run.compiler(), *run.FLAGS, run.HERE / "rf/flight_test.c",
+                        run.ROOT / "simulator/channel.c", run.ROOT / "mod/view/iqlp.c",
+                        "-lm", "-o", exe], check=True)
+        subprocess.run([exe], check=True, timeout=90)
+
     def test_raw_replay(self):
         for mhz in (10, 20):
             with self.subTest(mhz=mhz):
