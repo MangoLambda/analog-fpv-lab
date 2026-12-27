@@ -1,0 +1,23 @@
+name: Analog Lab
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Build the lab with the pinned receiver
+        run: docker build -f simulator/Dockerfile -t analog-lab-test .
+      - name: Test the receiver, preview and example
+        run: docker run --rm --network none analog-lab-test python3 simulator/lab/check.py --trial simulator/lab/example
