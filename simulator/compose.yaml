@@ -1,4 +1,4 @@
-name: tinkerglass-analog-lab
+name: analog-fpv-lab
 services:
   lab:
     build:

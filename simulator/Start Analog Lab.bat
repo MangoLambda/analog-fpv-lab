@@ -32,14 +32,14 @@ goto failed
 :ready
 if not exist results mkdir results
 set "labId="
-for /f %%i in ('docker ps -q --filter "name=^/tinkerglass-analog-session$" --filter "label=org.tinkerglass.analog.launcher=1"') do set "labId=%%i"
+for /f %%i in ('docker ps -q --filter "name=^/analog-fpv-session$" --filter "label=io.github.mangolambda.analog-fpv-lab.launcher=1"') do set "labId=%%i"
 if defined labId goto waitlab
 echo Preparing receivers. The first build downloads dependencies.
 docker compose -f compose.yaml build lab
 if errorlevel 1 goto failed
-docker compose -f compose.yaml run --rm --detach --service-ports --name tinkerglass-analog-session --label org.tinkerglass.analog.launcher=1 -e LAB_AUTOSTOP=1 lab
+docker compose -f compose.yaml run --rm --detach --service-ports --name analog-fpv-session --label io.github.mangolambda.analog-fpv-lab.launcher=1 -e LAB_AUTOSTOP=1 lab
 if errorlevel 1 goto failed
-set "labId=tinkerglass-analog-session"
+set "labId=analog-fpv-session"
 
 :waitlab
 for /l %%i in (1,1,45) do (

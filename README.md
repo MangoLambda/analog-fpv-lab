@@ -1,16 +1,16 @@
-# Tinkerglass Analog Lab
+# Analog FPV Lab
 
 Compare two analog video receivers on the same signal. Try the live preview, then run a native benchmark to measure picture quality, buffering and estimated processing time. Use the included clip, a moving test chart, your own media or an IQP1 recording. No goggles or radio are needed.
 
-The lab started in [tinkerglass-mod-analog PR #53](https://github.com/tinkerglass-org/tinkerglass-mod-analog/pull/53). It builds the receiver from [tinkerglass-mod-analog](https://github.com/tinkerglass-org/tinkerglass-mod-analog), pinned as a Git submodule in `mod/`. The simulator, sample video and tests live here.
+The lab started in [upstream PR #53](https://github.com/tinkerglass-org/tinkerglass-mod-analog/pull/53). It builds the receiver from [the upstream receiver project](https://github.com/tinkerglass-org/tinkerglass-mod-analog), pinned as a Git submodule in `mod/`. The simulator, sample video and tests live here.
 
 ## Quick start
 
 Install Git and Docker with Compose v2 and Linux containers. Clone with the receiver included.
 
 ```sh
-git clone --recurse-submodules https://github.com/MangoLambda/tinkerglass-analog-lab.git
-cd tinkerglass-analog-lab/simulator
+git clone --recurse-submodules https://github.com/MangoLambda/analog-fpv-lab.git
+cd analog-fpv-lab/simulator
 ```
 
 | Platform | Start | Stop |

@@ -47,8 +47,8 @@ id=$(lab_id)
 if [ -z "$id" ]; then
     echo "Preparing receivers. The first build downloads dependencies."
     docker compose -f compose.yaml build lab
-    id=$(docker compose -f compose.yaml run --rm --detach --service-ports --name tinkerglass-analog-session \
-        --label org.tinkerglass.analog.launcher=1 -e LAB_AUTOSTOP=1 lab)
+    id=$(docker compose -f compose.yaml run --rm --detach --service-ports --name analog-fpv-session \
+        --label io.github.mangolambda.analog-fpv-lab.launcher=1 -e LAB_AUTOSTOP=1 lab)
 fi
 tries=45
 until [ "$(docker inspect --format '{{.State.Health.Status}}' "$id")" = healthy ]; do

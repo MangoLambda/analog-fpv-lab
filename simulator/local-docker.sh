@@ -6,5 +6,5 @@ case "$endpoint" in
     *) echo "Select a local Docker context and clear DOCKER_HOST before using Analog Lab." >&2; exit 1 ;;
 esac
 lab_id() {
-    docker ps -q --filter 'name=^/tinkerglass-analog-session$' --filter label=org.tinkerglass.analog.launcher=1
+    docker ps -q --filter 'name=^/analog-fpv-session$' --filter label=io.github.mangolambda.analog-fpv-lab.launcher=1
 }
