@@ -45,6 +45,7 @@ Native antenna experiments may also declare optional callbacks in their local `e
 
 * `LAB_CHANNEL_FILTER` enables `array_filter` after loading signed I/Q. Return zero to use upstream. A replacement must produce the same number of phase bytes with the same three-sample centre delay and advance the shared history exactly once. See [channel](channel/).
 * `LAB_PHASE_REPAIR` enables `array_phase` after phase and offset processing on B. The upstream offset estimator still observes the original phase. Avoid a new discontinuity when returning from increment repair. See [fmguard](fmguard/).
+* `LAB_RF_STATE` associates an adapter's flag byte with each B piece. Use `array_flags` after RF processing and `array_sync` during blanking. Together with `LAB_RF_ROWS`, this selects `array_rows_state` with read-only source lines and the flag for the current piece. See [weak signal recovery](rescue/).
 * `LAB_RF_ROWS` enables `array_rows` after a packet releases decoded lines and before they enter the original scaler. Read only the supplied packet and available lines. Modify only the newly released lines. See [restore](restore/).
 
 The first two hooks include channel filtering through phase correction on **both** sides of the RF meter (`includes_phase=1`). Otherwise the RF meter covers combining. Row work is in `timing.csv` under `trial_us`. Active block counts cover RF interventions only. Repeated phase rotations that preserve increments can persist after an intervention.

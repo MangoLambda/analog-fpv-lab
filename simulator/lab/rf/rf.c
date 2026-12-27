@@ -45,6 +45,16 @@ static int profile_reset(const char *, unsigned);
 uint8_t rf_trial[RF_CAPACITY];
 static float trial_strength;
 static unsigned skip;
+#ifdef LAB_RF_STATE
+/* A synthetic field or a recording packet can span many pieces. Attach
+ * only the current piece's decision to its own output, including on replay.
+ * An unaligned push after loss can span two decisions. Bypass that push. */
+static uint8_t piece_flags[(RF_CAPACITY + BLOCK - 1) / BLOCK];
+uint8_t rf_piece_flags(const uint8_t *phase) {
+    size_t offset = (size_t)(phase - rf_trial);
+    return offset < RF_CAPACITY && offset % BLOCK == 0 ? piece_flags[offset / BLOCK] : 0;
+}
+#endif
 #endif
 static struct {
     int pal, os;
@@ -231,6 +241,9 @@ static void block(int p, int n, uint8_t *out, int stride) {
 
 #ifdef LAB_PHASE_REPAIR
     if (enabled) changed |= array_phase(mixed, out, n, trial_strength);
+#endif
+#ifdef LAB_RF_STATE
+    if (p == 2) piece_flags[(out - rf_trial) / BLOCK] = enabled ? array_flags() : 0;
 #endif
 #if defined(LAB_CHANNEL_FILTER) || defined(LAB_PHASE_REPAIR)
     /* For these trials A and B both include IQ filtering, phase and offset. */

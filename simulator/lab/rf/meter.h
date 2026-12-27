@@ -16,6 +16,9 @@ static array_meter cost[2];
  * before averaging, so different blocks cannot imply joint activity. */
 static struct {
     unsigned long long estimated, fs, mvdr, mmse, joint, veto;
+#ifdef LAB_RF_STATE
+    unsigned long long soft_fm, sync_enabled, rows_enabled;
+#endif
 } activity;
 
 static void meter_activity(uint32_t mask) {
@@ -25,6 +28,11 @@ static void meter_activity(uint32_t mask) {
     activity.mmse += (mask & 8) != 0;
     activity.joint += (mask & 14) == 14;
     activity.veto += (mask & 16) != 0;
+#ifdef LAB_RF_STATE
+    activity.soft_fm += (mask & 32) != 0;
+    activity.sync_enabled += (mask & 64) != 0;
+    activity.rows_enabled += (mask & 128) != 0;
+#endif
 }
 #endif
 
@@ -93,9 +101,16 @@ int rf_array_report(void) {
 #ifdef LAB_ARRAY_METRICS
     f = fopen("trial.csv", "w");
     if (!f) return -1;
-    fputs("estimated,fs,mvdr,mmse,joint,veto\n", f);
-    fprintf(f, "%llu,%llu,%llu,%llu,%llu,%llu\n", activity.estimated, activity.fs,
+    fputs("estimated,fs,mvdr,mmse,joint,veto", f);
+#ifdef LAB_RF_STATE
+    fputs(",soft_fm,sync_enabled,rows_enabled", f);
+#endif
+    fprintf(f, "\n%llu,%llu,%llu,%llu,%llu,%llu", activity.estimated, activity.fs,
             activity.mvdr, activity.mmse, activity.joint, activity.veto);
+#ifdef LAB_RF_STATE
+    fprintf(f, ",%llu,%llu,%llu", activity.soft_fm, activity.sync_enabled, activity.rows_enabled);
+#endif
+    fputc('\n', f);
     bad = ferror(f);
     if (fclose(f) || bad) return -1;
 #endif

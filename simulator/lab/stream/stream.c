@@ -9,6 +9,13 @@
 #if defined(LAB_TRIAL) || defined(LAB_ANTENNA)
 #include "experiment.h"
 #endif
+#ifdef LAB_RF_STATE
+#include "../rf/rf.h"
+#endif
+#ifdef LAB_REFERENCE_HEADER
+/* Opt-in, synthetic scoring diagnostic. Both RF paths still run independently. */
+#include LAB_REFERENCE_HEADER
+#endif
 #ifdef LAB_ROWS
 #include "rows.h"
 #endif
@@ -21,6 +28,9 @@ typedef struct {
     fm_cvbs_demod_t d;
     field_t field;
     parity_t parity;
+#ifdef LAB_RF_STATE
+    parity_t before_vote;
+#endif
     calm_t calm;
     scaler_t scaler;
     nv12_t frame[2];
@@ -138,6 +148,9 @@ static void begin(path_t *p) {
     if (p->d.v_locked && !p->locked)
         memset(&p->parity, 0, sizeof p->parity);
     p->locked = p->d.v_locked;
+#ifdef LAB_RF_STATE
+    p->before_vote = p->parity;
+#endif
     p->field.lower = parity_next(&p->parity, p->d.vs_frac);
     p->field.h = p->d.out_h == 288 ? 288 : 240;
     p->arrived = p->processed = p->rows = p->bypass = 0;
@@ -292,6 +305,26 @@ static int piece(path_t *p, meters_t *m, const uint8_t *phase, uint32_t n) {
 #endif
     else
         ends = fm_cvbs_process_phase8(&p->d, phase, n);
+#ifdef LAB_RF_STATE
+    const uint8_t flags = p == &paths[1] && phase && strength > 0 ? rf_piece_flags(phase) : 0;
+    int check = flags != 0;
+#ifdef LAB_REFERENCE_HEADER
+    check |= p == &paths[2] && phase;
+#endif
+    if (check && (ends || !p->arrived)) {
+        float fraction = p->d.vs_frac;
+#ifdef LAB_REFERENCE_HEADER
+        if (p == &paths[2]) LAB_REFERENCE_SYNC(&p->d, ends);
+        else
+#endif
+            array_sync(&p->d, ends, flags);
+        if (!ends && fraction != p->d.vs_frac) {
+            /* Still in blanking. Replace this vote without advancing parity. */
+            p->parity = p->before_vote;
+            p->field.lower = parity_next(&p->parity, p->d.vs_frac);
+        }
+    }
+#endif
     double cost = record(&m->decode, start);
     if (p->decoder_free < arrival)
         p->decoder_free = arrival;
@@ -339,7 +372,11 @@ static int piece(path_t *p, meters_t *m, const uint8_t *phase, uint32_t n) {
          * No calls on A, the clean path, dropped input, or bypass. */
         if (p == &paths[1] && phase && strength > 0) {
             uint64_t tick = now_ns();
+#ifdef LAB_RF_STATE
+            array_rows_state(&p->field, p->d.out_y, p->arrived, lines, flags, strength);
+#else
             array_rows(&p->field, p->arrived, lines, phase, n, strength);
+#endif
             p->scaler_free += record(&m->trial, tick);
         }
 #endif

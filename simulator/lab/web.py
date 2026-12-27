@@ -20,6 +20,7 @@ import sensitivity_report
 
 # Only the fixed benchmark releases bundled with this build can be served.
 REPORTS = {
+    "/weak-recovery": "rescue.csv",
     "/joint-nominal": "joint-nominal.csv",
     "/joint-holdout": "joint-holdout.csv",
     "/joint-ablation": "joint-ablation.csv",

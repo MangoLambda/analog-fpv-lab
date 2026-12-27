@@ -28,7 +28,11 @@ def crossing(points):
 
 def prepare(rows):
     groups = defaultdict(lambda: defaultdict(dict))
+    references = set()
     for r in rows:
+        references.add(r.get("reference") or "upstream")
+        if len(references) > 1:
+            raise ValueError("Keep clean-reference versions separate")
         mode = (r["scene"], r["standard"], int(r["mhz"]), r["trial"], float(r["strength"]),
                 int(r["warmup"]), int(r.get("includes_phase") or 0))
         db, seed = float(r["cnr"]), int(r["seed"])
@@ -68,7 +72,8 @@ def prepare(rows):
         limits = {m: [crossing([(p["db"], p["rates"][m][i]) for p in points])
                       for i in range(2)] for m in METRICS}
         balanced = all(seeds.keys() == next(iter(runs.values())).keys() for seeds in runs.values())
-        result.append(dict(mode=mode, points=points, limits=limits, balanced=balanced))
+        result.append(dict(mode=mode, points=points, limits=limits, balanced=balanced,
+                           reference=next(iter(references))))
     return result
 
 
@@ -172,10 +177,12 @@ function select(){
 }
 function refresh(){
   const [a,b]=group.limits[metric],single=group.points.length===1;
-  const exact=group.balanced&&Number.isFinite(+a)&&Number.isFinite(+b);
+  const reversal=group.points.some((p,i,all)=>i&&[0,1].some(k=>all[i-1].rates[metric][k]>=.9&&p.rates[metric][k]<.9));
+  const exact=group.balanced&&!reversal&&Number.isFinite(+a)&&Number.isFinite(+b);
   $("aLimit").textContent=single?a:a+" dB";$("bLimit").textContent=single?b:b+" dB";
   $("gain").textContent=exact?signed(+(a-b).toFixed(4))+" dB":"—";
-  $("note").textContent=(single?"Single sampled CNR. No threshold estimate. ":!group.balanced?"Seed coverage varies across CNR. ":"")+
+  $("note").textContent=(reversal?"Threshold reversal. Gain withheld. ":"")+
+    (group.reference==="upstream"?"":"Clean reference "+group.reference+" · ")+(single?"Single sampled CNR. No threshold estimate. ":!group.balanced?"Seed coverage varies across CNR. ":"")+
     group.points.length+(single?" CNR point":" CNR points")+" · "+group.mode[5]+" warmup fields · strength "+group.mode[4];
   $("trial").textContent="◆ B · "+group.mode[3];$("definition").textContent=names[metric];
   for(const b of $("metrics").children)b.setAttribute("aria-pressed",String(metric===b.value));

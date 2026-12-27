@@ -1,0 +1,13 @@
+dataset,trial,reference,standard,mhz,scene,runs,fields,changed,fast_fields,fast_differences,fast_active_blocks,Avalid,Amissed,Adetail,Alongest,Aevents,Bvalid,Bmissed,Bdetail,Blongest,Bevents,rescued,new_failures,detail_gained,detail_lost,Amiss_pct,Bmiss_pct,missed_reduction_pct,events_reduction_pct
+rescue-original,rescue,upstream,NTSC,10,all,44,704,672,0,0,0,497,236,240,16,21,704,61,259,16,20,175,0,37,18,33.5227,8.6648,74.1525,4.7619
+rescue-original,rescue,upstream,NTSC,20,all,44,704,642,0,0,0,508,257,216,16,37,703,116,248,16,30,142,1,39,7,36.5057,16.4773,54.8638,18.9189
+rescue-original,rescue,upstream,PAL,10,all,44,704,669,0,0,0,117,587,22,16,85,413,297,0,16,128,303,13,0,22,83.3807,42.1875,49.4037,-50.5882
+rescue-original,rescue,upstream,PAL,20,all,44,704,688,0,0,0,168,540,71,16,74,285,423,0,16,80,133,16,0,71,76.7045,60.0852,21.6667,-8.1081
+rescue-original,rescue,upstream,NTSC,10,mixed,22,352,352,0,0,0,261,105,109,16,12,352,30,126,4,17,75,0,32,15,29.8295,8.5227,71.4286,-41.6667
+rescue-original,rescue,upstream,NTSC,10,steady,22,352,320,0,0,0,236,131,131,16,9,352,31,133,16,3,100,0,5,3,37.2159,8.8068,76.3359,66.6667
+rescue-original,rescue,upstream,NTSC,20,mixed,22,352,322,0,0,0,287,121,89,16,21,351,83,95,16,27,39,1,13,7,34.375,23.5795,31.405,-28.5714
+rescue-original,rescue,upstream,NTSC,20,steady,22,352,320,0,0,0,221,136,127,16,16,352,33,153,16,3,103,0,26,0,38.6364,9.375,75.7353,81.25
+rescue-original,rescue,upstream,PAL,10,mixed,22,352,349,0,0,0,58,294,22,16,38,173,185,0,16,82,122,13,0,22,83.5227,52.5568,37.0748,-115.7895
+rescue-original,rescue,upstream,PAL,10,steady,22,352,320,0,0,0,59,293,0,16,47,240,112,0,16,46,181,0,0,0,83.2386,31.8182,61.7747,2.1277
+rescue-original,rescue,upstream,PAL,20,mixed,22,352,336,0,0,0,72,283,7,16,40,81,275,0,16,42,22,14,0,7,80.3977,78.125,2.8269,-5.0
+rescue-original,rescue,upstream,PAL,20,steady,22,352,352,0,0,0,96,257,64,16,34,204,148,0,16,38,111,2,0,64,73.0114,42.0455,42.4125,-11.7647

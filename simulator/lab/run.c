@@ -223,6 +223,9 @@ int main(int argc, char **argv) {
     if (captured) rf_reset(pal, seed, bw);
     rf_array_start(strength);
 #endif
+    /* Optional weak acquisition in lab transition tests. Both RF paths
+     * consume the same stationary channel during warmup. */
+    const int acquire_db = acquire == 2 ? 0 : 60;
     int scored = 0;
     if (captured) {
         /* A recording has no known camera timebase. Group whole packets in
@@ -272,7 +275,7 @@ int main(int argc, char **argv) {
             rf_array_gap((unsigned)lost);
 #endif
             float db = t > 0 && t >= drop_at && t < drop_at + drop ? -18 : cnr;
-            int n = (acquire && t <= 0) ? rf_field(rgba, phase, ref, 60, 0, 0, 0, 0, ppm, 0)
+            int n = (acquire && t <= 0) ? rf_field(rgba, phase, ref, acquire_db, 0, 0, 0, 0, ppm, 0)
                                         : rf_field(rgba, phase, ref, db, echo, interference, fade, hits,
                                                    ppm, t > 0 && t == restart);
             if (n <= lost || n > RF_CAPACITY)

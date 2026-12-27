@@ -1,0 +1,5 @@
+standard,mhz,observations,upstream_median_lines,corrected_median_lines,corrected_peak_abs_lines
+NTSC,10,606,-0.013426,-0.013426,0.014341
+NTSC,20,606,-0.010298,-0.010298,0.010353
+PAL,10,612,0.986206,-0.013753,0.014242
+PAL,20,612,0.989522,-0.010437,0.010701

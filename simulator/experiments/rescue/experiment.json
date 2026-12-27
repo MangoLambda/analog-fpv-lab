@@ -1,0 +1,22 @@
+{
+  "id": "rescue",
+  "name": "Weak signal recovery",
+  "description": "Keep #49 active and adapt FM bandwidth, synchronization and luma recovery to weak, stable signals.",
+  "stage": "antenna",
+  "methods": [
+    "antenna"
+  ],
+  "sources": [
+    "rescue.c"
+  ],
+  "controls": [
+    {
+      "id": "strength",
+      "type": "slider",
+      "label": "Correction strength",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    }
+  ]
+}

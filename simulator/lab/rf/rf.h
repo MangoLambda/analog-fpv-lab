@@ -16,6 +16,8 @@ int rf_field(const uint8_t *rgba, uint8_t *impaired, uint8_t *reference, float c
 /* A third, independent front end consumes the impaired IQ in parallel with A.
  * Native only. The ordinary viewer and preview keep their previous API. */
 extern uint8_t rf_trial[RF_CAPACITY];
+/* LAB_RF_STATE only. The pointer must be into the current B phase block. */
+uint8_t rf_piece_flags(const uint8_t *phase);
 void rf_array_start(float strength);
 void rf_array_clear(void);
 void rf_array_gap(unsigned lost);

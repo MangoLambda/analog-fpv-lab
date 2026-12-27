@@ -1,0 +1,9 @@
+dataset,trial,reference,standard,mhz,scene,levels,runs_per_level,fields_per_level,metric,A,A_reversal,B,B_reversal,gain_db,gain_low_db,gain_high_db
+pooled,rescue,pulse-registered-v1,NTSC,10,steady,12,10,160,usable,1,0,-2,0,3.0,2.0,4.0
+pooled,rescue,pulse-registered-v1,NTSC,10,steady,12,10,160,detail,4,0,4,0,0.0,-1.0,1.0
+pooled,rescue,pulse-registered-v1,NTSC,20,steady,12,10,160,usable,2,0,-2,0,4.0,3.0,5.0
+pooled,rescue,pulse-registered-v1,NTSC,20,steady,12,10,160,detail,4,0,4,0,0.0,-1.0,1.0
+pooled,rescue,pulse-registered-v1,PAL,10,steady,12,10,160,usable,2,0,-2,0,4.0,3.0,5.0
+pooled,rescue,pulse-registered-v1,PAL,10,steady,12,10,160,detail,>12,1,4,0,,,
+pooled,rescue,pulse-registered-v1,PAL,20,steady,12,10,160,usable,3,0,-2,0,5.0,4.0,6.0
+pooled,rescue,pulse-registered-v1,PAL,20,steady,12,10,160,detail,>12,1,4,0,,,

@@ -130,9 +130,9 @@ def parser():
                    help="four-antenna channel profile for native synthetic runs, including baseline checks")
     g.add_argument("--seed", type=int)
     g.add_argument("--warmup", type=int, help="camera warmup fields before scoring (default 12)")
-    g.add_argument(
-        "--acquire-clean", action="store_true", help="lock on a clean signal before impairment"
-    )
+    acquisition = g.add_mutually_exclusive_group()
+    acquisition.add_argument("--acquire-clean", action="store_true", help="start from a clean signal")
+    acquisition.add_argument("--acquire-weak", action="store_true", help="start at 0 dB with no fading")
     for key in ("cnr", "echo", "interference", "fade", "ppm"):
         g.add_argument("--" + key, type=float)
     g.add_argument("--hits", type=int)
@@ -167,7 +167,7 @@ def configure(a):
         if (
             a.array_profile != "standard"
             or a.save_iqp
-            or a.acquire_clean
+            or a.acquire_clean or a.acquire_weak
             or any(
                 getattr(a, k) is not None
                 for k in (*opts, "warmup", "seed", "preset", "drop", "restart", "gap")
@@ -193,8 +193,8 @@ def configure(a):
     }
     seed = a.seed if a.seed is not None else 1337
     warmup = 0 if a.capture else (a.warmup if a.warmup is not None else 12)
-    if a.acquire_clean and not warmup:
-        raise ValueError("clean acquisition needs at least one warmup field")
+    if (a.acquire_clean or a.acquire_weak) and not warmup:
+        raise ValueError("initial acquisition needs at least one warmup field")
     drop_at, span = a.drop or (0, 0)
     gap_at, lost = a.gap or (0, 0)
     if not (
@@ -232,7 +232,7 @@ def configure(a):
         gap_at,
         lost,
         int(a.derived),
-        int(a.acquire_clean),
+        2 if a.acquire_weak else int(a.acquire_clean),
     ]
     settings = {
         "method": method,
@@ -255,6 +255,7 @@ def configure(a):
             array_profile=a.array_profile,
             seed=seed,
             acquire_clean=a.acquire_clean,
+            acquire_weak=a.acquire_weak,
             **controls,
             drop=a.drop,
             gap=a.gap,
@@ -474,6 +475,8 @@ def summarize(folder, settings):
         if (folder / "trial.csv").is_file():
             metrics, = records(folder / "trial.csv")
             names = ("estimated", "fs", "mvdr", "mmse", "joint", "veto")
+            if "soft_fm" in metrics:
+                names += ("soft_fm", "sync_enabled", "rows_enabled")
             counts = {k: int(metrics[k]) for k in names}
             if (not all(0 <= n <= out["antenna"]["B"]["blocks"] for n in counts.values())
                     or any(counts["joint"] > counts[k] for k in ("fs", "mvdr", "mmse"))):

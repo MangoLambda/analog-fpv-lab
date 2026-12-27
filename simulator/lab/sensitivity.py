@@ -31,6 +31,7 @@ SCENES = {
     "fast600": ("fast600", 6, 0, 1, 0),
     "moving": ("spatial-fast", 12, .12, 1, .80),
     "onset": ("spatial-fast", 12, .12, 1, .80, "--acquire-clean"),
+    "handoff": ("spatial-fast", 12, .12, 1, .80, "--acquire-weak"),
     "gap": ("spatial", 10, 0, 0, .95, "--gap", 4, 15360),
     "return": ("standard", 12, 0, 0, 0, "--drop", 4, 3),
     **{k: (k, *v) for k, v in run.FLIGHTS.items()},
@@ -209,7 +210,7 @@ def run_sweep(opt, trials, root):
     return rows
 
 
-def main():
+def main(reference='upstream'):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--trials", nargs="+", default=["fusion"])
@@ -246,12 +247,14 @@ def main():
         p.error("Choose a new output folder")
     root.mkdir(parents=True)
     plan = {k: v for k, v in vars(opt).items() if k != "out"}
-    plan.update(target=.9, receiver=PIN, cp_sha256=CP_DIGEST, scenes={k: SCENES[k] for k in opt.scenes})
+    plan.update(reference=reference, target=.9, receiver=PIN, cp_sha256=CP_DIGEST, scenes={k: SCENES[k] for k in opt.scenes})
     (root / "plan.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
     rows = run_sweep(opt, trials, root)
     if opt.require_parity:
         fast = [r for r in rows if r["scene"] in FAST]
-        if not fast or any(int(r["active"]) or int(r["changed"]) or r["Avalid"] != r["Bvalid"] for r in fast):
+        if not fast or any(int(r["active"]) or int(r["changed"]) or r["Avalid"] != r["Bvalid"]
+                           or int(r.get("sync_enabled") or 0) or int(r.get("rows_enabled") or 0)
+                           for r in fast):
             p.exit(1, "Missing fast controls or divergence from upstream. Inspect pairs.csv\n")
 
 

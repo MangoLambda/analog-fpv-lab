@@ -30,6 +30,10 @@ At reset the adapter gets the standard and bandwidth selected by the operator. A
 
 For recordings use `--capture raw.iqp --trial simulator/experiments/adaptive --strength 1 --mhz 20` with the correct bandwidth and standard. This mode requires compact uncombined IQ8X4. Use `--strength 0` for A/A. It runs the 8-bit CP combiner on both paths, which differs from ordinary IQ8X4 playback. The wide format already contains averaged pairs. A loss resets the radio filters and estimator state on raw replay. A synthetic gap models missing delivery after the radio, so the CP front ends continue and the trial discards its adaptation history.
 
+## Weak signal recovery
+
+The [recovery experiment](../experiments/rescue/) keeps #49 active and adds soft FM recovery, vertical timing and edge-aware luma filtering. Open **Benchmark settings → Explore recorded benchmark results → Sensitivity with corrected PAL timing** for the paired sweep. Normal benchmarks retain the upstream clean decoder. [Results and replay commands](../../docs/rescue/README.md) include an independent timing check and separate reports for both clean references.
+
 ## Flight simulation and sensitivity
 
 [Run a sweep](../../docs/flight/README.md) with `sensitivity.py`. Compare nominal carrier-to-noise ratio against the fraction of usable intervals. The offline `sensitivity_report.py` opens a local report without a server or external packages. In the player, go to **Benchmark settings** and expand **Explore recorded benchmark results** for the bundled sweeps. New runs use a separate output directory.

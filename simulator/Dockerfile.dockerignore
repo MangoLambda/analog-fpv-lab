@@ -38,4 +38,7 @@ simulator/experiments/*/*
 !simulator/experiments/*/experiment.json
 !simulator/experiments/*/checks.py
 !simulator/experiments/*/ablate.py
+!simulator/experiments/*/registration.py
+!simulator/experiments/*/sweep.py
+!simulator/experiments/*/video.py
 !simulator/lab/evidence/*.csv

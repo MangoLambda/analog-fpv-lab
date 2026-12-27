@@ -1,0 +1,17 @@
+dataset,trial,reference,standard,mhz,scene,levels,runs_per_level,fields_per_level,metric,A,A_reversal,B,B_reversal,gain_db,gain_low_db,gain_high_db
+rescue-original,rescue,upstream,NTSC,10,mixed,11,2,32,usable,1,0,-1,0,2.0,1.0,3.0
+rescue-original,rescue,upstream,NTSC,10,mixed,11,2,32,detail,8,0,8,0,0.0,-3.0,3.0
+rescue-original,rescue,upstream,NTSC,10,steady,11,2,32,usable,1,0,-2,0,3.0,2.0,4.0
+rescue-original,rescue,upstream,NTSC,10,steady,11,2,32,detail,4,0,4,0,0.0,-1.0,1.0
+rescue-original,rescue,upstream,NTSC,20,mixed,11,2,32,usable,2,0,1,0,1.0,0.0,2.0
+rescue-original,rescue,upstream,NTSC,20,mixed,11,2,32,detail,8,0,8,0,0.0,-3.0,3.0
+rescue-original,rescue,upstream,NTSC,20,steady,11,2,32,usable,4,1,-2,0,,,
+rescue-original,rescue,upstream,NTSC,20,steady,11,2,32,detail,4,0,4,0,0.0,-1.0,1.0
+rescue-original,rescue,upstream,PAL,10,mixed,11,2,32,usable,12,0,>12,0,,,
+rescue-original,rescue,upstream,PAL,10,mixed,11,2,32,detail,>12,0,>12,0,,,
+rescue-original,rescue,upstream,PAL,10,steady,11,2,32,usable,>12,0,>12,1,,,
+rescue-original,rescue,upstream,PAL,10,steady,11,2,32,detail,>12,0,>12,0,,,
+rescue-original,rescue,upstream,PAL,20,mixed,11,2,32,usable,12,0,12,0,0.0,-4.0,4.0
+rescue-original,rescue,upstream,PAL,20,mixed,11,2,32,detail,>12,0,>12,0,,,
+rescue-original,rescue,upstream,PAL,20,steady,11,2,32,usable,8,0,8,1,,,
+rescue-original,rescue,upstream,PAL,20,steady,11,2,32,detail,8,0,>12,0,,,
