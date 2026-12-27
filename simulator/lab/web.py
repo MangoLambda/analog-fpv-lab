@@ -20,6 +20,13 @@ import sensitivity_report
 
 # Only the fixed benchmark releases bundled with this build can be served.
 REPORTS = {
+    "/joint-nominal": "joint-nominal.csv",
+    "/joint-holdout": "joint-holdout.csv",
+    "/joint-ablation": "joint-ablation.csv",
+    "/joint-fade": "joint-fade.csv",
+    "/joint-cnr": "joint-cnr.csv",
+    "/joint-routes": "joint-routes.csv",
+    "/joint-timing": "joint-timing.csv",
     "/sensitivity": "sweep.csv",
     "/holdout": "holdout.csv",
     "/methods": "methods.csv",
@@ -37,7 +44,7 @@ ASSETS = {"/": ("web.html", "text/html; charset=utf-8"),
 
 FILES = {"report.html": "text/html", "summary.json": "application/json",
          "fields.csv": "text/csv", "timing.csv": "text/csv", "matrix.csv": "text/csv",
-         "antenna.csv": "text/csv",
+         "antenna.csv": "text/csv", "trial.csv": "text/csv",
          "signal.iqp": "application/octet-stream"}
 SOURCES = ("chart", "demo", "image", "video", "capture")
 MAX_UPLOAD = 512 * 1024 * 1024

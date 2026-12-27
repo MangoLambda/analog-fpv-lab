@@ -1,0 +1,22 @@
+{
+  "id": "unified",
+  "name": "Unified adaptive receiver",
+  "description": "Joint four-antenna MRC, frequency-selective MRC, loaded MVDR and Wiener MMSE with a motion veto and #49 fallback.",
+  "stage": "antenna",
+  "methods": [
+    "antenna"
+  ],
+  "sources": [
+    "unified.c"
+  ],
+  "controls": [
+    {
+      "id": "strength",
+      "type": "slider",
+      "label": "Correction strength",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    }
+  ]
+}

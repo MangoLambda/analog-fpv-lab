@@ -236,6 +236,10 @@ static void block(int p, int n, uint8_t *out, int stride) {
     /* For these trials A and B both include IQ filtering, phase and offset. */
     if (p != 1) meter_record(p == 2, begin, n, changed);
 #endif
+#ifdef LAB_ARRAY_METRICS
+    /* Read once per processed trial piece, after the timed work. */
+    if (enabled) meter_activity(array_metrics());
+#endif
     /* cp_up thresholds. Gain commanded at block end affects the next block. */
     unsigned peak = pk >> 4;
     u->up = peak <= 10 ? 3 : peak <= 21 ? 2 : peak <= 42 ? 1 : 0;

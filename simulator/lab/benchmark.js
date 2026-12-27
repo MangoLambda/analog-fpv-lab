@@ -130,6 +130,12 @@ function displayScores(r) {
       notes.push((r.antenna.includes_phase ? 'Combining through phase correction' : 'Antenna combining')+
                  ' measured separately from row times. B active on '+
                  B.active_blocks+'/'+B.blocks+' blocks.');
+      if (r.array_metrics) {
+        const m = r.array_metrics;
+        notes.push('B estimated all four candidates on '+m.estimated+' blocks. It applied FS-MRC on '+
+                   m.fs+', MVDR on '+m.mvdr+' and MMSE on '+m.mmse+'. All three contributed to MRC on '+
+                   m.joint+' of '+B.blocks+' blocks. The motion guard vetoed '+m.veto+'.');
+      }
     }
     if (!r.matched) notes.push('No matched intervals. Paired quality scores are unavailable.');
     if (s.cnr==null) notes.push('IQP1 replay has no clean reference.');
@@ -195,6 +201,7 @@ function results({folder,cases,signal,summaries}) {
     link(base+'fields.csv','Fields CSV');
     link(base+'timing.csv','Timing CSV');
     if(summaries[select.value].antenna) link(base+'antenna.csv','Antenna CSV');
+    if(summaries[select.value].array_metrics) link(base+'trial.csv','Activity CSV');
     if(signal) link(base+'signal.iqp','PHASE8');
     if(cases.length>1) link(root+'matrix.csv','Matrix CSV');
     const report = $('report'), panel = $('reportPanel');

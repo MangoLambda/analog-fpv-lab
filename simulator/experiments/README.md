@@ -39,6 +39,8 @@ Use **Run benchmark** for antenna trials. The live player simulates a single FM 
 
 An antenna adapter implements `array_reset(int pal, int bandwidth_mhz)` for the configured receiver mode and `array_process` with the signature in [the guarded experiment](adaptive/experiment.h). The runner calls reset at startup and on loss. Process gets the independent B copy of CP state, read-only packed raw IQ, sample count, word stride, DC correction, gain shift, prefilled 8-bit complex sum and strength. Return 1 after replacing the sum or 0 to keep it. Do not retain caller buffers. Emitting a shorter block or deferring samples is unsupported. The trial has no clean input, impairment profile or future piece.
 
+The [unified receiver](unified/) exposes per-piece activity counters through the optional `LAB_ARRAY_METRICS` hook. The meter reads `uint32_t array_metrics(void)` once after each enabled trial piece. Bits 1, 2, 4, 8 and 16 indicate a full fit, FS-MRC, MVDR and MMSE contributions and a motion veto respectively. The meter counts the intersection of contributions before aggregation and clears counts after warmup. Existing adapters do not need a callback.
+
 Native antenna experiments may also declare optional callbacks in their local `experiment.h`.
 
 * `LAB_CHANNEL_FILTER` enables `array_filter` after loading signed I/Q. Return zero to use upstream. A replacement must produce the same number of phase bytes with the same three-sample centre delay and advance the shared history exactly once. See [channel](channel/).

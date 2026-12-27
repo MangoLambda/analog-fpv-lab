@@ -24,6 +24,7 @@ If you already cloned the repo, run `git submodule update --init --recursive` fr
 The launcher opens the lab in your browser. Start with **Baseline check** and click **Run benchmark**. The two independent receivers should produce identical pictures. Reports stay in `simulator/results/`. The latency estimate covers phase input through scaled row availability and excludes display scanout and USB transport.
 
 - [Using the player, Docker and Linux or WSL](simulator/README.md)
+- [Unified receiver combining four antenna methods and benchmarks against #49](docs/unified/README.md)
 - [Simulated flights, sensitivity sweeps and receiver experiments](docs/flight/README.md)
 - [Four-antenna benchmarks against #49 and replay instructions](docs/antenna/README.md)
 - [Running benchmarks and interpreting scores](simulator/lab/README.md)

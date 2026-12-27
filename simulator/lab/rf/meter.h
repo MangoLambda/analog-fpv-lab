@@ -10,6 +10,24 @@ typedef struct {
 } array_meter;
 static array_meter cost[2];
 
+#ifdef LAB_ARRAY_METRICS
+/* Bits 1, 2, 4, 8, 16 mean all estimates ready, FS-MRC applied,
+ * MVDR applied, MMSE applied and motion veto. Count intersections here,
+ * before averaging, so different blocks cannot imply joint activity. */
+static struct {
+    unsigned long long estimated, fs, mvdr, mmse, joint, veto;
+} activity;
+
+static void meter_activity(uint32_t mask) {
+    activity.estimated += (mask & 1) != 0;
+    activity.fs += (mask & 2) != 0;
+    activity.mvdr += (mask & 4) != 0;
+    activity.mmse += (mask & 8) != 0;
+    activity.joint += (mask & 14) == 14;
+    activity.veto += (mask & 16) != 0;
+}
+#endif
+
 static uint64_t meter_now(void) {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
@@ -18,6 +36,9 @@ static uint64_t meter_now(void) {
 
 void rf_array_clear(void) {
     memset(cost, 0, sizeof cost);
+#ifdef LAB_ARRAY_METRICS
+    memset(&activity, 0, sizeof activity);
+#endif
 }
 
 static void meter_record(int b, uint64_t begin, int count, int changed) {
@@ -68,5 +89,15 @@ int rf_array_report(void) {
                 upper * 100 < m->peak ? upper / 10. : m->peak / 1000., m->peak / 1000., includes_phase);
     }
     int bad = ferror(f);
-    return fclose(f) || bad;
+    if (fclose(f) || bad) return -1;
+#ifdef LAB_ARRAY_METRICS
+    f = fopen("trial.csv", "w");
+    if (!f) return -1;
+    fputs("estimated,fs,mvdr,mmse,joint,veto\n", f);
+    fprintf(f, "%llu,%llu,%llu,%llu,%llu,%llu\n", activity.estimated, activity.fs,
+            activity.mvdr, activity.mmse, activity.joint, activity.veto);
+    bad = ferror(f);
+    if (fclose(f) || bad) return -1;
+#endif
+    return 0;
 }

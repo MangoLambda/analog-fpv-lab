@@ -37,4 +37,5 @@ simulator/experiments/*/*
 !simulator/experiments/*/*.h
 !simulator/experiments/*/experiment.json
 !simulator/experiments/*/checks.py
+!simulator/experiments/*/ablate.py
 !simulator/lab/evidence/*.csv

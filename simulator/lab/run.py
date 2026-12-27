@@ -471,6 +471,14 @@ def summarize(folder, settings):
         out[name] = info
     if settings["method"] == "antenna":
         out["antenna"] = antenna_cost(folder / "antenna.csv")
+        if (folder / "trial.csv").is_file():
+            metrics, = records(folder / "trial.csv")
+            names = ("estimated", "fs", "mvdr", "mmse", "joint", "veto")
+            counts = {k: int(metrics[k]) for k in names}
+            if (not all(0 <= n <= out["antenna"]["B"]["blocks"] for n in counts.values())
+                    or any(counts["joint"] > counts[k] for k in ("fs", "mvdr", "mmse"))):
+                raise ValueError("invalid array activity counts")
+            out["array_metrics"] = counts
     return out
 
 

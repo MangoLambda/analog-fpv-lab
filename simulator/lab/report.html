@@ -87,6 +87,12 @@ pre{overflow:auto;font-size:13px}
 <table><thead><tr><th>Metric</th><th class="control"></th><th class="trial"></th><th>Change</th></tr></thead>
 <tbody id="antennaTiming"></tbody></table>
 <p>Both paths receive the same four-channel IQ samples. Active blocks count RF corrections. Row filters are timed separately. These elapsed host times are separate from modeled row delay. Neither measures device or glass-to-glass latency.</p>
+<div id="activity" hidden>
+<h2>Combiner activity on B</h2>
+<table><thead><tr><th>Operation</th><th>Blocks</th><th>Share</th></tr></thead>
+<tbody id="operations"></tbody></table>
+<p id="activityNote"></p>
+</div>
 </div>
 <div id="hold" hidden>
 <h2>Time waiting for later lines</h2>
@@ -225,6 +231,15 @@ function showLatency(){
                               ['max_us','Worst block'],['us_per_ms','Per ms of RF']]){
       const format=x=>x.toFixed(3)+' µs';
       row('antennaTiming',label,format(A[key]),format(B[key]),(delta[key]>0?'+':'')+format(delta[key]));
+    }
+    if(run.array_metrics){
+      $('activity').hidden=false;
+      for(const [key,label] of [['estimated','All four candidates estimated'],['fs','FS-MRC applied'],
+          ['mvdr','MVDR applied'],['mmse','MMSE applied'],['joint','All three applied with MRC'],['veto','Motion veto']]){
+        const count=run.array_metrics[key];
+        row('operations',label,count,(100*count/B.blocks).toFixed(2)+'%');
+      }
+      $('activityNote').textContent='Counts overlap across '+B.blocks+' scored blocks. Joint activity requires all three corrections on the same MRC block. Estimation alone leaves the output unchanged.';
     }
   }
 }

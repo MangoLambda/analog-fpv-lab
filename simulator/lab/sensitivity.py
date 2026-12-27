@@ -23,6 +23,8 @@ SCENES = {
     "unequal": ("unequal", 8, 0, 0, 0),
     "burst": ("spatial", 10, 0, 0, .95),
     "echo": ("standard", 20, .60, 0, 0),
+    "mixed": ("spatial", 20, .60, 0, .95),
+    "aligned": ("collinear", 14, 0, 0, .95),
     "long": ("echoes", 16, .75, .15, 0),
     "clicks": ("standard", 16, 0, 0, 0, "--hits", 240),
     "fast": ("fast", 12, 0, 1, 0),
@@ -58,7 +60,15 @@ def rates(fields):
     return sum(usable), sum(detail), longest
 
 
-def trial_result(binary, config, scene):
+def identical_intervals(fields):
+    """Compare lock, timing in samples and every observation, including invalid fields."""
+    if len(fields) % 2:
+        return False
+    return all(a[k] == b[k] for a, b in zip(fields[::2], fields[1::2])
+               for k in a.keys() - {"path", "latency_us"})
+
+
+def trial_result(binary, config, scene, require_parity=False):
     plan, s = run.configure(config)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -67,6 +77,9 @@ def trial_result(binary, config, scene):
         result = run.summarize(root, s)
         fields = run.records(root / "fields.csv")
         raw = (root / "fields.csv").read_bytes()
+    if require_parity and scene in FAST and not identical_intervals(fields):
+        raise RuntimeError(f"Fast control diverged at {scene}, {s['standard']} {s['mhz']} MHz, "
+                           f"seed {s['seed']}, CNR {s['cnr']}, trial {s['trial']}")
     meter = result["antenna"]
     if meter["A"]["active_blocks"] or result["intervals"] != s["fields"]:
         raise RuntimeError("Unexpected baseline activity or truncated run")
@@ -98,6 +111,10 @@ def trial_result(binary, config, scene):
     row["picture_us"] = result["timing"]["B"]["trial_us"]
     row["extra_us"] = meter["delta"]["mean_us"]
     row["row_delta_us"] = result["delta"]["latency_mean_us"]
+    if "array_metrics" in result:
+        row.update(result["array_metrics"])
+        for side in "AB":
+            row[side+"max_us"] = meter[side]["max_us"]
     if row["Ahold"] or row["Bhold"]:
         raise RuntimeError("Unexpected row buffering")
     return row, raw
@@ -153,7 +170,7 @@ def run_sweep(opt, trials, root):
             group = []
             for name in opt.trials:
                 a = arguments(case, opt, trials[name])
-                row, raw = trial_result(binaries[name], a, case[0])
+                row, raw = trial_result(binaries[name], a, case[0], opt.require_parity)
                 if group and group[0][0]["baseline"] != row["baseline"]:
                     raise RuntimeError(f"Reference changed for {case}")
                 group.append((row, raw))
@@ -161,6 +178,12 @@ def run_sweep(opt, trials, root):
 
         def collect(pool, archive):
             for idx, group in enumerate(pool.map(worker, cases), 1):
+                if idx == 1:
+                    # Each group has all trials. Include optional columns even
+                    # when the first trial does not implement activity metrics.
+                    for trial, _ in group[1:]:
+                        for key in trial:
+                            group[0][0].setdefault(key, None)
                 for row, raw in group:
                     if archive:
                         prefix = ",".join(str(row[k]) for k in ("scene", "standard", "mhz", "seed", "cnr", "trial"))

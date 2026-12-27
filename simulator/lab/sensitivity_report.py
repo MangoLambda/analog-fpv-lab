@@ -9,6 +9,7 @@ from pathlib import Path
 
 METRICS = ("usable", "valid", "detail")
 COUNTS = ("fields", "warmup", "matched", "active", "blocks", "changed")
+ACTIVITY = ("estimated", "fs", "mvdr", "mmse", "joint", "veto")
 PER_SIDE = (*METRICS, "outage", "slip", "return", "large", "edge_pct", "y_mae", "uv_mae", "wire_pct", "osd_pct", "hold")
 
 
@@ -38,6 +39,15 @@ def prepare(rows):
         n = item["fields"]
         if not (0 < n and 0 <= item["matched"] <= n and 0 <= item["active"] <= item["blocks"]):
             raise ValueError("Invalid interval or block counts")
+        # Legacy trials in a mixed sweep have blank activity columns.
+        if all(r.get(k) not in ("", None) for k in ACTIVITY):
+            item.update({k: int(r[k]) for k in ACTIVITY})
+            if (not all(0 <= item[k] <= item["blocks"] for k in ACTIVITY)
+                    or any(item["joint"] > item[k] for k in ("fs", "mvdr", "mmse"))):
+                raise ValueError("Invalid combiner activity counts")
+            for key in ("Ap99_us", "Bp99_us", "Amax_us", "Bmax_us"):
+                if r.get(key) not in ("", None):
+                    item[key] = float(r[key])
         for s in "AB":
             for key in PER_SIDE:
                 value = r[s + key]
@@ -120,6 +130,13 @@ section,.cards>div{padding:12px}.cards{gap:6px}.cards small{font-size:11px}.lege
 <div class="scroll"><table><thead><tr><th>Seed</th><th id="metricTitle"></th><th>Δ fields</th><th>Worst outage</th><th>Slip &gt; ½ line</th><th>Return</th><th>Active blocks</th><th>Changed</th></tr></thead><tbody id="seeds"></tbody></table></div>
 <p id="guard"></p>
 <p class="hint">Outage counts consecutive unusable intervals. Slip counts valid intervals beyond half a line. Return counts intervals until two usable fields after a scripted drop. A dash means no recovery recorded or no drop test.</p>
+</section>
+<section id="activity" hidden>
+<div class="row"><h2 id="activityTitle"></h2><small>B · scored blocks</small></div>
+<p id="joint"></p>
+<div class="scroll"><table><thead><tr><th>Seed</th><th>Blocks</th><th>Estimated</th><th>FS-MRC</th><th>MVDR</th><th>MMSE</th><th>Joint</th><th>Veto</th><th>RF P99 µs</th><th>RF max µs</th></tr></thead>
+<tbody id="operations"></tbody></table></div>
+<p class="hint">Estimated counts blocks with all four estimates. The three correction counts overlap. Veto counts blocks rejected by the motion guard. RF times show A → B on the host for each seed.</p>
 </section>
 <section><h2>Quality on matched intervals</h2><p id="severe"></p>
 <div class="scroll"><table><thead><tr><th>Seed</th><th>Matched</th><th>Large errors ↓</th><th>Edges % ↑</th><th>Luma MAE ↓</th><th>Chroma MAE ↓</th><th>Wire % ↑</th><th>OSD % ↑</th><th>Host Δ µs/block</th><th>Hold µs</th></tr></thead><tbody id="quality"></tbody></table></div>
@@ -222,10 +239,31 @@ function plot(){
   });
   chart.innerHTML=svg;
 }
+function activity(point){
+  const rows=point.records.filter(r=>r.estimated!=null),body=$("operations");
+  $("activity").hidden=!rows.length;
+  body.replaceChildren();
+  if(!rows.length)return;
+  $("activityTitle").textContent="Combiner activity at "+point.db+" dB";
+  const keys=["blocks","estimated","fs","mvdr","mmse","joint","veto"];
+  const total=k=>rows.reduce((sum,r)=>sum+r[k],0);
+  $("joint").textContent="FS-MRC, MVDR and MMSE contributed to the same MRC output on "+total("joint")+" of "+total("blocks")+
+    " blocks."+(rows.length===point.records.length?"":" Counters available for "+rows.length+" of "+point.records.length+" seeds.");
+  const add=values=>{
+    const row=body.insertRow();
+    for(const v of values)row.insertCell().textContent=v;
+  };
+  for(const r of rows){
+    const time=k=>["A","B"].map(side=>r[side+k]?.toFixed(1)??"—").join(" → ");
+    add([r.seed,...keys.map(k=>r[k]),time("p99_us"),time("max_us")]);
+  }
+  if(rows.length>1)add(["Total",...keys.map(total),"—","—"]);
+}
 function inspect(i){
   idx=i;$("point").selectedIndex=i;
   for(const cell of $("grid").querySelectorAll("button"))cell.setAttribute("aria-current",String(+cell.dataset.point===i));
   const p=group.points[i],[a,b]=p.rates[metric],runs=p.records;
+  activity(p);
   $("aRate").textContent="A "+pct(a);$("bRate").textContent="B "+pct(b);
   $("delta").textContent=signed(+((b-a)*100).toFixed(2))+" pp";
   $("pool").textContent=runs.length+" seed"+(runs.length===1?"":"s")+" · "+p.n+" intervals";
