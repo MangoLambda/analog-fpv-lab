@@ -15,14 +15,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--trial", type=Path, default=HERE)
     opt = parser.parse_args()
+    opt.trial = opt.trial.resolve()
     opt.strength, opt.fields, opt.warmup = 1., 16, 12
     scenes = "steady mixed fast fast600 moving onset flight-race flight-urban".split()
     cases = itertools.product(scenes, ("NTSC", "PAL"), (10, 20), (77467, 90401))
 
     def config(case):
         cnr = {"steady": -1, "mixed": 0}.get(case[0])
-        a = bench.arguments((*case, cnr), opt, HERE)
+        a = bench.arguments((*case, cnr), opt, opt.trial)
         a.video = run.ROOT / "simulator/acadia.mp4"
         return a
 
@@ -37,7 +39,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / "receiver"
         run.FLAGS.extend(reference_flags())
-        run.build(exe, HERE, "antenna")
+        run.build(exe, opt.trial, "antenna")
 
         def work(case):
             scene, standard, mhz, seed = case

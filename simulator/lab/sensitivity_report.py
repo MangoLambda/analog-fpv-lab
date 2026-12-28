@@ -9,6 +9,7 @@ from pathlib import Path
 
 METRICS = ("usable", "valid", "detail")
 COUNTS = ("fields", "warmup", "matched", "active", "blocks", "changed")
+RECOVERY = ("soft_fm", "sync_enabled", "rows_enabled")
 ACTIVITY = ("estimated", "fs", "mvdr", "mmse", "joint", "veto")
 PER_SIDE = (*METRICS, "outage", "slip", "return", "large", "edge_pct", "y_mae", "uv_mae", "wire_pct", "osd_pct", "hold")
 
@@ -49,6 +50,11 @@ def prepare(rows):
             if (not all(0 <= item[k] <= item["blocks"] for k in ACTIVITY)
                     or any(item["joint"] > item[k] for k in ("fs", "mvdr", "mmse"))):
                 raise ValueError("Invalid combiner activity counts")
+            if all(r.get(k) not in ("", None) for k in RECOVERY):
+                for k in RECOVERY:
+                    item[k] = int(r[k])
+                    if not 0 <= item[k] <= item["blocks"]:
+                        raise ValueError("Invalid recovery count")
             for key in ("Ap99_us", "Bp99_us", "Amax_us", "Bmax_us"):
                 if r.get(key) not in ("", None):
                     item[key] = float(r[key])
@@ -124,9 +130,9 @@ section,.cards>div{padding:12px}.cards{gap:6px}.cards small{font-size:11px}.lege
 <section><div class="row"><h2>Share of scored intervals</h2>
 <div id="metrics"><button value="usable">Usable</button> <button value="valid">Valid</button> <button value="detail">Detail</button></div></div>
 <p class="hint" id="definition"></p>
-<div class="legend"><span class="a">● A · #49</span><span id="trial" class="b"></span><span>┄ 90% criterion</span></div>
+<div class="legend"><span class="a">● A · #49</span><span id="trial" class="b"></span><span id="peer" style="color:#91532c" hidden></span><span>┄ 90% criterion</span></div>
 <svg id="chart" role="img" aria-label="Success rate by sampled carrier to noise ratio. Use the CNR menu to inspect each point."></svg>
-<div id="detail"><label>CNR<select id="point"></select></label><b class="a" id="aRate"></b><b class="b" id="bRate"></b><span id="delta"></span><span id="pool"></span></div>
+<div id="detail"><label>CNR<select id="point"></select></label><b class="a" id="aRate"></b><b class="b" id="bRate"></b><b id="peerRate" style="color:#91532c" hidden></b><span id="delta"></span><span id="pool"></span></div>
 </section>
 <section><div class="row"><h2 id="gridtitle"></h2><small>Field count · B − A</small></div>
 <p class="hint">Each column is a sampled CNR in dB. Select a cell to inspect its paired runs below.</p>
@@ -138,7 +144,7 @@ section,.cards>div{padding:12px}.cards{gap:6px}.cards small{font-size:11px}.lege
 </section>
 <section id="activity" hidden>
 <div class="row"><h2 id="activityTitle"></h2><small>B · scored blocks</small></div>
-<p id="joint"></p>
+<p id="joint"></p><p id="recovery" hidden></p>
 <div class="scroll"><table><thead><tr><th>Seed</th><th>Blocks</th><th>Estimated</th><th>FS-MRC</th><th>MVDR</th><th>MMSE</th><th>Joint</th><th>Veto</th><th>RF P99 µs</th><th>RF max µs</th></tr></thead>
 <tbody id="operations"></tbody></table></div>
 <p class="hint">Estimated counts blocks with all four estimates. The three correction counts overlap. Veto counts blocks rejected by the motion guard. RF times show A → B on the host for each seed.</p>
@@ -155,7 +161,7 @@ section,.cards>div{padding:12px}.cards{gap:6px}.cards small{font-size:11px}.lege
 const runs=__DATA__, $=id=>document.getElementById(id);
 const names={usable:"Valid with luma mean absolute error below 25.",valid:"Fresh output, locked and aligned with the clean reference, with no sample gap.",detail:"Usable with luma error below 10, wire retention ≥75% and OSD retention ≥90%."};
 const pct=x=>(100*x).toFixed(1)+"%", signed=x=>(x>0?"+":"")+x;
-let group,metric="usable",idx=0,xs=[];
+let group,peer,metric="usable",idx=0,xs=[];
 const choices=["Scene","Standard","Bandwidth","Trial"].map((name,i)=>{
   const label=document.createElement("label"),s=document.createElement("select");
   label.textContent=name;label.append(s);$("filters").append(label);s.onchange=select;return s;
@@ -169,6 +175,9 @@ function select(){
     subset=subset.filter(g=>String(g.mode[i])===s.value);
   });
   group=subset[0];
+  peer=group.peer==null?null:runs[group.peer];
+  $("peer").hidden=$("peerRate").hidden=!peer;
+  $("peer").textContent=peer?"▲ "+peer.mode[3]:"";
   const old=$("point").value;
   $("point").replaceChildren(...group.points.map(p=>new Option(p.db+" dB",p.db)));
   const match=group.points.findIndex(p=>String(p.db)===old);
@@ -235,6 +244,11 @@ function plot(){
     if(i===pts.length-1||(x-last>34&&r-x>31)){svg+=text(x,b+17,pts[i].db);last=x;}
   });
   svg+=text((l+r)/2,h-3,"Sampled CNR (dB)");
+  if(peer){
+    const coords=peer.points.map((p,i)=>[xs[i],y(p.rates[metric][1])]);
+    svg+='<polyline fill="none" stroke="#91532c" stroke-width="2.5" stroke-dasharray="2 4" points="'+coords.join(" ")+'"/>';
+    for(const [x,v] of coords)svg+='<path transform="translate('+x+','+v+')" d="M0 -7 L6 6 H-6Z" fill="none" stroke="#91532c" stroke-width="1.5"/>';
+  }
   ["#295ec4","#00796e"].forEach((color,k)=>{
     const coords=pts.map((p,i)=>[xs[i],y(p.rates[metric][k])]);
     svg+='<polyline fill="none" stroke="'+color+'" stroke-linejoin="round" stroke-width="'+(k?2.6:3.8)+'" stroke-dasharray="'+(k?"7 4":"")+'" points="'+coords.join(" ")+'"/>';
@@ -256,6 +270,10 @@ function activity(point){
   const total=k=>rows.reduce((sum,r)=>sum+r[k],0);
   $("joint").textContent="FS-MRC, MVDR and MMSE contributed to the same MRC output on "+total("joint")+" of "+total("blocks")+
     " blocks."+(rows.length===point.records.length?"":" Counters available for "+rows.length+" of "+point.records.length+" seeds.");
+  const recovery=$("recovery");
+  recovery.hidden=!rows.every(r=>r.soft_fm!=null);
+  if(!recovery.hidden)recovery.textContent="Soft FM enabled on "+total("soft_fm")+" of "+total("blocks")+
+    " blocks · Sync checks "+total("sync_enabled")+" · Row cleanup "+total("rows_enabled")+".";
   const add=values=>{
     const row=body.insertRow();
     for(const v of values)row.insertCell().textContent=v;
@@ -272,6 +290,7 @@ function inspect(i){
   const p=group.points[i],[a,b]=p.rates[metric],runs=p.records;
   activity(p);
   $("aRate").textContent="A "+pct(a);$("bRate").textContent="B "+pct(b);
+  if(peer)$("peerRate").textContent=peer.mode[3]+" "+pct(peer.points[i].rates[metric][1]);
   $("delta").textContent=signed(+((b-a)*100).toFixed(2))+" pp";
   $("pool").textContent=runs.length+" seed"+(runs.length===1?"":"s")+" · "+p.n+" intervals";
   $("paired").textContent="Seed comparison at "+p.db+" dB";
@@ -317,9 +336,32 @@ select();
 """
 
 
-def render(path):
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        data = prepare(csv.DictReader(stream))
+def render(path, overlay=None):
+    def records(source):
+        with source.open(encoding="utf-8-sig", newline="") as stream:
+            return list(csv.DictReader(stream))
+
+    rows = records(path)
+    if overlay:
+        other = records(overlay)
+        # Only overlay complete, paired replays. The same sampled CNRs
+        # alone do not establish the same signal or acquisition history.
+        def signature(rows):
+            columns = ("scene", "standard", "mhz", "seed", "cnr", "strength",
+                       "warmup", "fields", "includes_phase", "baseline", "reference", "blocks",
+                       "Avalid", "Ausable", "Adetail", "Areturn", "Aslip", "Aoutage")
+            return sorted(tuple(r.get(k, "") for k in columns) for r in rows)
+
+        if not all(r["baseline"] for r in rows+other) or signature(rows) != signature(other):
+            raise ValueError("Mismatched sweep inputs")
+        rows.extend(other)
+    data = prepare(rows)
+    if overlay:
+        for g in data:
+            peers = [i for i, h in enumerate(data) if h is not g and h["mode"][:3] == g["mode"][:3]]
+            if len(peers) != 1:
+                raise ValueError("Expected two trials for each configuration")
+            g["peer"] = peers[0]
     if len({tuple(g["mode"][:4]) for g in data}) != len(data):
         raise ValueError("Separate strengths, warmups or timing modes into their own reports")
     payload = json.dumps(data, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
@@ -329,12 +371,13 @@ def render(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pairs", type=Path)
+    parser.add_argument("--overlay", type=Path, help="Second trial on the same #49 observations")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     try:
-        if args.out.resolve() == args.pairs.resolve():
+        if args.out.resolve() in {p.resolve() for p in (args.pairs, args.overlay) if p}:
             raise ValueError("The report needs a different path from the input")
-        html = render(args.pairs)
+        html = render(args.pairs, args.overlay)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(html, encoding="utf-8")
         print(f"Report written to {args.out}")

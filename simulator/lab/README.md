@@ -32,6 +32,8 @@ For recordings use `--capture raw.iqp --trial simulator/experiments/adaptive --s
 
 ## Weak signal recovery
 
+Select [Dual FM for CEVA](../experiments/dual/) to run the fixed-point receiver on #49's combined signal. Open **Benchmark settings → Explore recorded benchmark results → Dual FM and full recovery vs #49** to compare the same inputs for all three receivers. The [paired study](../../docs/dual/README.md) covers sensitivity, outage duration, interruption counts, motion controls and offline DSP cost.
+
 The [recovery experiment](../experiments/rescue/) keeps #49 active and adds soft FM recovery, vertical timing and edge-aware luma filtering. Open **Benchmark settings → Explore recorded benchmark results → Sensitivity with corrected PAL timing** for the paired sweep. Normal benchmarks retain the upstream clean decoder. [Results and replay commands](../../docs/rescue/README.md) include an independent timing check and separate reports for both clean references.
 
 ## Flight simulation and sensitivity

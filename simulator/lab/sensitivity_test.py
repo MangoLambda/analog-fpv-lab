@@ -62,6 +62,30 @@ class Sensitivity(unittest.TestCase):
             self.assertEqual(len(trials), 8)
             self.assertEqual(len(set(trials.values())), 1)
 
+    def test_dual_overlay(self):
+        root = Path(__file__).parent / "evidence"
+        dual, rescue = root / "dual.csv", root / "rescue.csv"
+        page = report.render(dual, rescue)
+        self.assertIn('"peer":', page)
+        self.assertNotIn("__DATA__", page)
+        with dual.open(newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(len(rows), 672)
+        for row in rows:
+            self.assertEqual(row["trial"], "dual")
+            self.assertEqual(row["reference"], "pulse-registered-v1")
+            self.assertEqual(float(row["Bhold"]), 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "invalid.csv"
+            for key in ("baseline", "Ausable", "reference", "seed"):
+                with path.open("w", newline="") as f:
+                    w = csv.DictWriter(f, list(rows[0]))
+                    w.writeheader()
+                    w.writerow(dict(rows[0], **{key: "different"}))
+                    w.writerows(rows[1:])
+                with self.assertRaisesRegex(ValueError, "Mismatched"):
+                    report.render(path, rescue)
+
     def test_joint_evidence(self):
         sizes = {"nominal": 288,"holdout": 112,"ablation": 96,"fade": 240,"cnr": 168,"routes": 16,"timing": 20}
         counts = {}

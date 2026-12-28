@@ -1,0 +1,9 @@
+dataset,trial,reference,standard,mhz,scene,runs,fields,changed,fast_fields,fast_differences,fast_active_blocks,Avalid,Amissed,Adetail,Alongest,Aevents,Bvalid,Bmissed,Bdetail,Blongest,Bevents,rescued,new_failures,detail_gained,detail_lost,Amiss_pct,Bmiss_pct,missed_reduction_pct,events_reduction_pct
+pooled,dual,pulse-registered-v1,NTSC,10,all,120,1920,1760,0,0,0,1174,825,649,16,65,1920,317,829,16,22,508,0,190,10,42.9688,16.5104,61.5758,66.1538
+pooled,dual,pulse-registered-v1,NTSC,20,all,120,1920,1760,0,0,0,1128,844,637,16,73,1896,323,833,16,23,521,0,197,1,43.9583,16.8229,61.7299,68.4932
+pooled,dual,pulse-registered-v1,PAL,10,all,120,1920,1824,0,0,0,1023,930,507,16,91,1920,315,1037,16,24,615,0,530,0,48.4375,16.4062,66.129,73.6264
+pooled,dual,pulse-registered-v1,PAL,20,all,120,1920,1856,0,0,0,1002,948,347,16,84,1892,322,859,16,22,626,0,512,0,49.375,16.7708,66.0338,73.8095
+pooled,dual,pulse-registered-v1,NTSC,10,steady,120,1920,1760,0,0,0,1174,825,649,16,65,1920,317,829,16,22,508,0,190,10,42.9688,16.5104,61.5758,66.1538
+pooled,dual,pulse-registered-v1,NTSC,20,steady,120,1920,1760,0,0,0,1128,844,637,16,73,1896,323,833,16,23,521,0,197,1,43.9583,16.8229,61.7299,68.4932
+pooled,dual,pulse-registered-v1,PAL,10,steady,120,1920,1824,0,0,0,1023,930,507,16,91,1920,315,1037,16,24,615,0,530,0,48.4375,16.4062,66.129,73.6264
+pooled,dual,pulse-registered-v1,PAL,20,steady,120,1920,1856,0,0,0,1002,948,347,16,84,1892,322,859,16,22,626,0,512,0,49.375,16.7708,66.0338,73.8095

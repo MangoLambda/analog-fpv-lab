@@ -20,6 +20,7 @@ import sensitivity_report
 
 # Only the fixed benchmark releases bundled with this build can be served.
 REPORTS = {
+    "/dual-fm": ("dual.csv", "rescue.csv"),
     "/weak-recovery": "rescue.csv",
     "/joint-nominal": "joint-nominal.csv",
     "/joint-holdout": "joint-holdout.csv",
@@ -240,10 +241,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         lab = self.server.lab
         if path in REPORTS:
-            csv_path = run.HERE / "evidence" / REPORTS[path]
-            if not csv_path.is_file():
+            source = REPORTS[path]
+            names = (source,) if isinstance(source, str) else source
+            paths = [run.HERE / "evidence" / name for name in names]
+            if not all(p.is_file() for p in paths):
                 return self.send_error(404)
-            return self.reply(200, "text/html; charset=utf-8", sensitivity_report.render(csv_path))
+            return self.reply(200, "text/html; charset=utf-8", sensitivity_report.render(*paths))
         if path in ASSETS:
             filename, mime = ASSETS[path]
             return self.reply(200, mime, run.HERE / filename)

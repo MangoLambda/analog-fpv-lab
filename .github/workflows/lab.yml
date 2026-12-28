@@ -29,12 +29,14 @@ jobs:
             --trial simulator/experiments/channel --trial simulator/experiments/widefir \
             --trial simulator/experiments/fmguard --trial simulator/experiments/restore \
             --trial simulator/experiments/fusion --trial simulator/experiments/subband \
-            --trial simulator/experiments/unified --trial simulator/experiments/rescue
+            --trial simulator/experiments/unified --trial simulator/experiments/rescue \
+            --trial simulator/experiments/dual
       - name: Verify sensitivity calculations
         run: docker run --rm --network none analog-lab-test python3 simulator/lab/sensitivity_test.py
       - name: Verify paired outages and clean timing
         run: |
           docker run --rm --network none analog-lab-test python3 simulator/lab/rescue_report_test.py
+          docker run --rm --network none analog-lab-test python3 simulator/experiments/dual/compare_test.py
           docker run --rm --network none analog-lab-test python3 simulator/experiments/rescue/registration.py
       - name: Check four-channel replay and profile isolation
         run: docker run --rm --network none analog-lab-test python3 simulator/lab/antenna_test.py

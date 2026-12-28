@@ -1,0 +1,13 @@
+dataset,scene,standard,mhz,runs,fields,stock_valid,stock_missed,stock_events,stock_longest,stock_detail,rescue_valid,rescue_missed,rescue_events,rescue_longest,rescue_detail,dual_valid,dual_missed,dual_events,dual_longest,dual_detail,dual_missed_reduction_pct,dual_events_reduction_pct,dual_new_failures,dual_detail_lost,dual_fast_fields,dual_fast_differences,dual_fast_active_blocks,rescue_different,dual_different,lost_vs_rescue,detail_lost_vs_rescue
+sweep,handoff,NTSC,10,15,300,239,78,22,20,149,298,11,11,1,160,298,9,9,1,164,88.4615,59.0909,0,0,0,0,0,300,300,0,0
+sweep,handoff,NTSC,20,15,300,217,86,15,20,137,300,41,6,15,146,300,41,6,15,156,52.3256,60.0,0,0,0,0,0,300,300,0,0
+sweep,handoff,PAL,10,15,300,173,129,16,20,115,300,27,11,7,157,300,27,11,7,161,79.0698,31.25,0,0,0,0,0,300,300,0,0
+sweep,handoff,PAL,20,15,300,161,141,15,20,76,298,43,5,15,138,298,43,5,15,143,69.5035,66.6667,0,0,0,0,0,300,300,0,0
+sweep,mixed,NTSC,10,30,480,359,160,22,16,133,480,45,23,6,138,480,42,27,5,151,73.75,-22.7273,0,15,0,0,0,480,480,6,12
+sweep,mixed,NTSC,20,30,480,325,204,25,16,106,480,120,38,16,119,475,94,38,15,122,53.9216,-52.0,0,4,0,0,0,449,449,3,7
+sweep,mixed,PAL,10,30,480,282,202,19,16,88,475,55,25,8,142,480,44,26,7,150,78.2178,-36.8421,0,1,0,0,0,480,480,1,7
+sweep,mixed,PAL,20,30,480,282,216,24,16,91,458,119,29,16,114,477,104,34,16,118,51.8519,-41.6667,0,0,0,0,0,463,463,5,5
+sweep,steady,NTSC,10,30,480,294,218,21,16,150,480,45,6,13,154,480,45,6,13,197,79.3578,71.4286,0,7,0,0,0,432,432,1,0
+sweep,steady,NTSC,20,30,480,315,200,14,16,142,480,48,3,16,179,480,48,3,16,204,76.0,78.5714,0,0,0,0,0,432,432,0,5
+sweep,steady,PAL,10,30,480,293,212,21,16,77,480,43,6,15,194,480,44,4,16,275,79.2453,80.9524,0,0,0,0,0,480,480,2,0
+sweep,steady,PAL,20,30,480,245,240,15,16,83,480,49,4,16,190,480,49,4,16,203,79.5833,73.3333,0,0,0,0,0,448,448,0,4

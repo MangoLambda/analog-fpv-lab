@@ -1,0 +1,22 @@
+{
+  "id": "dual",
+  "name": "Dual FM for CEVA",
+  "description": "Keep #49 combining. Recover weak FM with two fixed-point discriminators and a sliding sync-tone detector on combined I/Q.",
+  "stage": "antenna",
+  "methods": [
+    "antenna"
+  ],
+  "sources": [
+    "dual.c"
+  ],
+  "controls": [
+    {
+      "id": "strength",
+      "type": "slider",
+      "label": "Correction strength",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    }
+  ]
+}

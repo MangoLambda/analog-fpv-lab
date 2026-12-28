@@ -41,4 +41,11 @@ simulator/experiments/*/*
 !simulator/experiments/*/registration.py
 !simulator/experiments/*/sweep.py
 !simulator/experiments/*/video.py
+!simulator/experiments/*/compare.py
+!simulator/experiments/*/evidence.py
+!simulator/experiments/*/compare_test.py
+!simulator/experiments/*/ceva/
+simulator/experiments/*/ceva/*
+!simulator/experiments/*/ceva/*.h
+!simulator/experiments/*/ceva/lag_test.c
 !simulator/lab/evidence/*.csv
